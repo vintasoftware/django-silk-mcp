@@ -82,7 +82,33 @@ After completing diagnosis, **always produce a summary table** of all findings b
 - Include both DB query reduction and Python-side savings in separate columns.
 - Estimate impact based on: query count removed, how often the code runs per request, and whether it's in a hot path.
 
-Then ask the user how they want to proceed with the fixes (all at once, one by one, etc.).
+Then ask the user:
+
+> **How would you like to implement these?**
+> 1. **All at once** — I apply everything to the current branch now.
+> 2. **Isolated worktrees** — I create one git worktree per fix so you can measure each one's impact individually before deciding what to keep.
+
+### If the user chooses isolated worktrees
+
+Explain the workflow:
+
+1. Create one worktree per fix with `git worktree add ../fix-<name> -b fix/<name> <base-commit>` and write only that fix's code changes to each worktree — **no commits, no tests, no linting**.
+2. To test a fix, the user applies the worktree's changed files to their running dev server, hits the endpoint, and compares results in Silk.
+3. After testing all worktrees, the user picks the ones worth keeping and the assistant applies them to the main branch (and commits there).
+
+Remind the user: worktrees are independent directories. Resetting the main branch never affects them.
+
+**Important:** Do NOT commit inside worktrees and do NOT run tests or linters on worktrees. Just write the code changes.
+
+### Final summary table
+
+Once all worktree code is written, display:
+
+```
+| Worktree | Fix summary |
+|----------|-------------|
+| fix-<name> | one-line description of what changed |
+```
 
 ## Python profiling with @silk_profile
 
@@ -91,7 +117,7 @@ Then ask the user how they want to proceed with the fixes (all at once, one by o
 **Workflow:**
 
 1. Call `get_cprofile_hotspots` first — it works without any decorators and shows which functions are most expensive.
-2. If the hotspots point to a specific function worth deeper inspection, call `get_python_profiles`. If it returns no data, the function hasn't been annotated yet.
+2. If the hotspots point to a specific function worth deeper inspection (e.g. a helper called many times), call `get_python_profiles`. If it returns no data, the function hasn't been annotated yet.
 3. **Identify the right spots** to annotate — the function(s) flagged by cProfile hotspots, not the top-level view.
 4. **Ask the user** if they want you to add the decorators.
 5. If they agree: add `@silk_profile(name="<descriptive name>")` to each identified function and add the import `from silk.profiling.profiler import silk_profile` if not already present.
@@ -113,6 +139,17 @@ same endpoint:
 
 Without `request_id`, drill-down tools fall back to the most recent request matching
 `request_path` (original behaviour).
+
+## Example prompts
+
+- *"What are the slowest endpoints right now?"*
+- *"Look at GET /api/your-endpoint/ and make it faster"*
+- *"Is /api/your-endpoint/ DB-bound or Python-bound?"*
+- *"Find N+1 queries in /api/your-endpoint/"*
+- *"Which code lines are causing queries in /api/your-endpoint/?"*
+- *"Are we over-fetching columns in /api/your-endpoint/?"*
+- *"Are there missing indexes on /api/your-endpoint/?"*
+- *"Did my last change to /api/your-endpoint/ improve query count?"*
 
 ## Avoiding large MCP responses
 
