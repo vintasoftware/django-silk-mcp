@@ -1,0 +1,36 @@
+[project]
+name = "django-silk-mcp"
+version = "0.1.0"
+description = "MCP server exposing django-silk profiling data as Claude Code tools"
+readme = "README.md"
+license = "MIT"
+authors = [
+    { name = "Hernany Costa", email = "hernanytec777@gmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "django>=4.2",
+    "django-silk>=5.0",
+    "mcp>=1.0",
+]
+
+[project.optional-dependencies]
+drf = ["djangorestframework>=3.14"]
+
+[project.scripts]
+django-silk-mcp = "django_silk_mcp.__main__:main"
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-django",
+    "model-bakery",
+    "ruff",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.2,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+target-version = "py311"
