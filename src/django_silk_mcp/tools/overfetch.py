@@ -1,0 +1,72 @@
+import json
+from collections import defaultdict
+
+from mcp.server.fastmcp import FastMCP
+from silk.models import SQLQuery as SilkSQLQuery
+
+from django_silk_mcp.helpers import _get_serializer_fields, _parse_columns_by_table, _resolve_request
+
+try:
+    from rest_framework.serializers import Serializer  # noqa: F401
+
+    HAS_DRF = True
+except ImportError:
+    HAS_DRF = False
+
+
+def register(mcp: FastMCP) -> None:
+    @mcp.tool()
+    def get_overfetched_fields(request_path: str = "", request_id: str = "") -> str:
+        """
+        Compare columns fetched by SQL against fields exposed by the serializer.
+        Identifies candidates for .only() to avoid loading unused columns.
+
+        WARNING: Adding .only() can cause extra queries if anything outside the serializer
+        accesses a deferred field (signals, permissions, __str__, etc.). Always verify first.
+
+        Pass request_id (from get_slow_requests/compare_requests) to pin analysis to a
+        specific request instead of the most recent one matching request_path.
+        """
+        req = _resolve_request(request_path, request_id)
+        if not req:
+            return f"No recorded requests matching '{request_path}'. Hit the endpoint first."
+
+        queries = SilkSQLQuery.objects.filter(request=req)
+        all_fetched: dict[str, list[str]] = defaultdict(list)
+        for q in queries:
+            if not q.query.upper().strip().startswith("SELECT"):
+                continue
+            for table, cols in _parse_columns_by_table(q.query).items():
+                for col in cols:
+                    if col not in all_fetched[table]:
+                        all_fetched[table].append(col)
+
+        if HAS_DRF:
+            serializer_fields = _get_serializer_fields(req.path)
+        else:
+            serializer_fields = None
+
+        serializer_info = (
+            serializer_fields
+            if serializer_fields is not None
+            else (
+                "DRF not installed — serializer introspection unavailable, compare manually."
+                if not HAS_DRF
+                else "Could not auto-resolve serializer — compare manually."
+            )
+        )
+
+        return json.dumps(
+            {
+                "path": req.path,
+                "sql_columns_by_table": {t: sorted(c) for t, c in all_fetched.items()},
+                "serializer_fields": serializer_info,
+                "note": (
+                    "Columns in sql_columns_by_table that are absent from serializer_fields "
+                    "are candidates for .only(). Verify no signal/permission/method accesses "
+                    "them before applying — deferred field access causes an extra query per row."
+                ),
+            },
+            indent=2,
+            default=str,
+        )
