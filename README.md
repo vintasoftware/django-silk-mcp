@@ -1,6 +1,6 @@
 # django-silk-mcp
 
-An [MCP](https://modelcontextprotocol.io/) server that exposes [django-silk](https://github.com/jazzband/django-silk) profiling data as tools for [Claude Code](https://claude.ai/code). Enables query-level investigation and optimization directly from your conversation — N+1 detection, EXPLAIN ANALYZE, over-fetch analysis, and Python profiling without leaving your editor.
+An [MCP](https://modelcontextprotocol.io/) server that exposes [django-silk](https://github.com/jazzband/django-silk) profiling data as tools for any MCP-compatible AI coding assistant. Enables query-level investigation and optimization directly from your conversation — N+1 detection, EXPLAIN ANALYZE, over-fetch analysis, and Python profiling without leaving your editor.
 
 ## Requirements
 
@@ -59,9 +59,9 @@ Add the MCP server to your project's `.mcp.json`:
 }
 ```
 
-## Claude Code skill
+## AI assistant skill
 
-Install the Claude Code skill to get guided workflows and tool reference:
+Install the skill to get guided workflows and tool reference in your AI assistant:
 
 ```bash
 npx skills add vintasoftware/django-silk-mcp
@@ -90,7 +90,7 @@ npx skills add vintasoftware/django-silk-mcp
 # Hit an endpoint first so Silk has data
 curl http://localhost:8000/api/your-endpoint/
 
-# Then ask Claude Code
+# Then ask your AI assistant
 # "What are the slowest endpoints?"
 # "Find N+1 queries in /api/your-endpoint/"
 # "Run EXPLAIN on the slow queries for /api/your-endpoint/"
@@ -100,4 +100,4 @@ curl http://localhost:8000/api/your-endpoint/
 
 - [django-silk documentation](https://github.com/jazzband/django-silk)
 - [MCP documentation](https://modelcontextprotocol.io/)
-- [Claude Code](https://claude.ai/code)
+- [MCP-compatible AI assistants](https://modelcontextprotocol.io/clients)

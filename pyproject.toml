@@ -1,7 +1,7 @@
 [project]
 name = "django-silk-mcp"
 version = "0.1.0"
-description = "MCP server exposing django-silk profiling data as Claude Code tools"
+description = "MCP server exposing django-silk profiling data as AI assistant tools"
 readme = "README.md"
 license = "MIT"
 authors = [
