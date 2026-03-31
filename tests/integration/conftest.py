@@ -51,6 +51,15 @@ def silk_profile(db):
     return _make
 
 
+MALFORMED_CPROFILE = """\
+         1 function calls in 0.001 seconds
+
+   Ordered by: cumulative time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1 INVALID LINE MISSING FIELDS
+"""
+
 STDLIB_ONLY_CPROFILE = """\
          2 function calls in 0.001 seconds
 

@@ -4,6 +4,7 @@ from django_silk_mcp.helpers import (
     _normalize_query,
     _parse_columns_by_table,
     _requote_sql_for_explain,
+    _resolve_request,
 )
 
 # ---------------------------------------------------------------------------
@@ -56,6 +57,15 @@ def test_filter_project_frames_with_mixed_frames_should_keep_only_project_frames
     assert any("serializers.py" in line for line in result)
     assert any("helpers.py" in line for line in result)
     assert not any("rest_framework" in line for line in result)
+
+
+# ---------------------------------------------------------------------------
+# _resolve_request
+# ---------------------------------------------------------------------------
+
+
+def test_resolve_request_with_no_path_and_no_id_should_return_none():
+    assert _resolve_request() is None
 
 
 # ---------------------------------------------------------------------------
@@ -233,3 +243,27 @@ def test_requote_sql_for_explain_with_bare_trailing_func_arg_should_quote_it():
 def test_requote_sql_for_explain_with_already_quoted_string_should_not_double_quote():
     sql = "SELECT * FROM foo WHERE name = 'already_quoted'"
     assert _requote_sql_for_explain(sql).count("'already_quoted'") == 1
+
+
+def test_requote_sql_for_explain_with_sql_keyword_after_eq_should_not_quote_it():
+    # The guard fires when a keyword is captured by unquoted_string_after_eq_pattern
+    # but that keyword is followed by THEN (only in that pattern's lookahead).
+    # e.g. "= IS THEN" — IS is a SQL keyword and should not be quoted.
+    sql = "SELECT CASE WHEN x = IS THEN other END FROM foo"
+    result = _requote_sql_for_explain(sql)
+    assert "= 'IS'" not in result
+
+
+def test_requote_sql_for_explain_with_sql_keyword_in_then_clause_should_not_quote_it():
+    # e.g. "THEN NULL" — NULL is a SQL keyword and must not be wrapped in quotes
+    sql = "SELECT CASE WHEN x = 1 THEN NULL ELSE other END FROM foo"
+    result = _requote_sql_for_explain(sql)
+    assert "THEN 'NULL'" not in result
+
+
+def test_requote_sql_for_explain_with_sql_keyword_as_trailing_func_arg_should_not_quote_it():
+    # e.g. COALESCE(x, NULL) — NULL must not be quoted
+    sql = "SELECT COALESCE(x, NULL) FROM foo"
+    result = _requote_sql_for_explain(sql)
+    assert "COALESCE(x, 'NULL')" not in result
+    assert "COALESCE(x, NULL)" in result

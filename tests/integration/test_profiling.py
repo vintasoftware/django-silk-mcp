@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from tests.integration.conftest import SAMPLE_CPROFILE, STDLIB_ONLY_CPROFILE
+from tests.integration.conftest import MALFORMED_CPROFILE, SAMPLE_CPROFILE, STDLIB_ONLY_CPROFILE
 
 
 @pytest.mark.django_db
@@ -172,3 +172,12 @@ def test_get_cprofile_hotspots_with_request_id_should_use_pinned_request(
     silk_request(path="/api/test/", pyprofile="")  # second request, no cprofile data
     result = json.loads(tool("get_cprofile_hotspots", request_id=str(req1.id)))
     assert len(result["top_functions_by_cumtime"]) > 0
+
+
+@pytest.mark.django_db
+def test_get_cprofile_hotspots_with_malformed_lines_should_skip_them_gracefully(
+    tool, silk_request
+):
+    silk_request(path="/api/test/", pyprofile=MALFORMED_CPROFILE)
+    result = tool("get_cprofile_hotspots", request_path="/api/test/", project_only=False)
+    assert "No functions found" in result
