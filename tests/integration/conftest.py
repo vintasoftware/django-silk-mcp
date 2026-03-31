@@ -1,0 +1,64 @@
+from datetime import datetime, timezone
+
+import pytest
+from model_bakery import baker
+
+from django_silk_mcp.server import create_server
+
+
+@pytest.fixture(scope="session")
+def mcp_server():
+    return create_server()
+
+
+@pytest.fixture(scope="session")
+def tool(mcp_server):
+    """Return a callable that invokes a registered tool by name."""
+    def _tool(name, **kwargs):
+        return mcp_server._tool_manager._tools[name].fn(**kwargs)
+    return _tool
+
+
+@pytest.fixture
+def silk_request(db):
+    def _make(**kwargs):
+        kwargs.setdefault("path", "/api/test/")
+        kwargs.setdefault("method", "GET")
+        kwargs.setdefault("time_taken", 500.0)
+        kwargs.setdefault("num_sql_queries", 0)
+        kwargs.setdefault("start_time", datetime.now(tz=timezone.utc))
+        return baker.make("silk.Request", **kwargs)
+    return _make
+
+
+@pytest.fixture
+def silk_query(db):
+    def _make(request, **kwargs):
+        kwargs.setdefault("query", "SELECT 1")
+        kwargs.setdefault("time_taken", 10.0)
+        return baker.make("silk.SQLQuery", request=request, **kwargs)
+    return _make
+
+
+@pytest.fixture
+def silk_profile(db):
+    def _make(request, **kwargs):
+        kwargs.setdefault("name", "test_profile")
+        kwargs.setdefault("func_name", "my_function")
+        kwargs.setdefault("time_taken", 100.0)
+        kwargs.setdefault("exception_raised", False)
+        return baker.make("silk.Profile", request=request, **kwargs)
+    return _make
+
+
+SAMPLE_CPROFILE = """\
+         5 function calls in 0.003 seconds
+
+   Ordered by: cumulative time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.002    0.002    0.003    0.003 /app/myproject/views.py:42(get_queryset)
+        1    0.001    0.001    0.001    0.001 /app/myproject/serializers.py:10(to_representation)
+        2    0.000    0.000    0.000    0.000 /usr/local/lib/python3.11/site-packages/django/db/models/sql/compiler.py:100(_fetch_all)
+        1    0.000    0.000    0.000    0.000 {built-in method builtins.exec}
+"""
