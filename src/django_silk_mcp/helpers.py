@@ -80,7 +80,7 @@ def _parse_columns_by_table(sql: str) -> dict[str, list[str]]:
     if select_idx == -1 or from_idx == -1:
         return {}
 
-    select_part = sql[select_idx + 7 : from_idx]
+    select_part = sql[select_idx + 7: from_idx]
     # Django always quotes identifiers as "table_name"."column_name"
     pattern = r'"(\w+)"\."(\w+)"'
     matches = re.findall(pattern, select_part)
