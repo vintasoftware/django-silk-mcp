@@ -98,7 +98,8 @@ def test_compare_requests_with_burst_requests_should_deduplicate(tool, silk_requ
     now = datetime.now(tz=timezone.utc)
     # Two requests within 2 seconds — deduplicated to the slower one
     silk_request(path="/api/orders/", time_taken=1000.0, start_time=now)
-    silk_request(path="/api/orders/", time_taken=200.0, start_time=now + timedelta(milliseconds=500))
+    second_request_time = now + timedelta(milliseconds=500)
+    silk_request(path="/api/orders/", time_taken=200.0, start_time=second_request_time)
     result = json.loads(tool("compare_requests", request_path="/api/orders/"))
     rows = result["requests_newest_first"]
     assert len(rows) == 1
