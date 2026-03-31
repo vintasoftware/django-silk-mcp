@@ -21,6 +21,7 @@ drf = ["djangorestframework>=3.14"]
 dev = [
     "pytest",
     "pytest-django",
+    "pytest-cov",
     "model-bakery",
     "ruff",
     "flake8>=7.3.0",
@@ -33,6 +34,7 @@ build-backend = "uv_build"
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "tests.settings"
 pythonpath = ["."]
+addopts = "--cov=src/django_silk_mcp --cov-report=term-missing --cov-report=html"
 
 [tool.ruff]
 target-version = "py311"
