@@ -51,6 +51,16 @@ def silk_profile(db):
     return _make
 
 
+STDLIB_ONLY_CPROFILE = """\
+         2 function calls in 0.001 seconds
+
+   Ordered by: cumulative time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.001    0.001    0.001    0.001 /usr/local/lib/python3.11/site-packages/django/core/handlers/base.py:10(get_response)  # noqa: E501
+        1    0.000    0.000    0.000    0.000 {built-in method builtins.exec}
+"""
+
 SAMPLE_CPROFILE = """\
          5 function calls in 0.003 seconds
 

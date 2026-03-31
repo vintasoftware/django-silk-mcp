@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from tests.integration.conftest import SAMPLE_CPROFILE
+from tests.integration.conftest import SAMPLE_CPROFILE, STDLIB_ONLY_CPROFILE
 
 
 @pytest.mark.django_db
@@ -25,11 +25,44 @@ def test_get_python_profiles_with_profile_data_should_return_profile_blocks(
     tool, silk_request, silk_profile
 ):
     req = silk_request(path="/api/test/")
-    silk_profile(req, name="my_func", time_taken=200.0)
+    silk_profile(req, name="my_func", time_taken=200.0, exception_raised=False)
     result = json.loads(tool("get_python_profiles", request_path="/api/test/"))
-    assert len(result["profile_blocks"]) == 1
-    assert result["profile_blocks"][0]["name"] == "my_func"
-    assert result["profile_blocks"][0]["time_ms"] == 200.0
+    block = result["profile_blocks"][0]
+    assert block["name"] == "my_func"
+    assert block["time_ms"] == 200.0
+    assert block["db_ms"] == 0.0
+    assert block["python_ms"] == 200.0
+    assert block["num_queries"] == 0
+    assert block["exception_raised"] is False
+    assert "tip" in result
+
+
+@pytest.mark.django_db
+def test_get_python_profiles_with_attached_queries_should_compute_db_ms_and_num_queries(
+    tool, silk_request, silk_query, silk_profile
+):
+    req = silk_request(path="/api/test/")
+    q1 = silk_query(req, time_taken=30.0)
+    q2 = silk_query(req, time_taken=20.0)
+    profile = silk_profile(req, name="my_func", time_taken=100.0)
+    profile.queries.set([q1, q2])
+    result = json.loads(tool("get_python_profiles", request_path="/api/test/"))
+    block = result["profile_blocks"][0]
+    assert block["db_ms"] == 50.0
+    assert block["num_queries"] == 2
+    assert block["python_ms"] == 50.0
+
+
+@pytest.mark.django_db
+def test_get_python_profiles_with_multiple_profiles_should_return_sorted_by_time_descending(
+    tool, silk_request, silk_profile
+):
+    req = silk_request(path="/api/test/")
+    silk_profile(req, name="slow_func", time_taken=300.0)
+    silk_profile(req, name="fast_func", time_taken=100.0)
+    result = json.loads(tool("get_python_profiles", request_path="/api/test/"))
+    times = [b["time_ms"] for b in result["profile_blocks"]]
+    assert times == sorted(times, reverse=True)
 
 
 @pytest.mark.django_db
@@ -59,14 +92,32 @@ def test_get_cprofile_hotspots_with_no_pyprofile_should_return_no_cprofile_messa
 
 
 @pytest.mark.django_db
-def test_get_cprofile_hotspots_with_pyprofile_data_should_return_ranked_functions(
+def test_get_cprofile_hotspots_with_pyprofile_data_should_return_all_expected_fields(
     tool, silk_request
 ):
     silk_request(path="/api/test/", pyprofile=SAMPLE_CPROFILE)
-    result = json.loads(tool("get_cprofile_hotspots", request_path="/api/test/"))
+    result = json.loads(
+        tool("get_cprofile_hotspots", request_path="/api/test/", project_only=False)
+    )
     assert len(result["top_functions_by_cumtime"]) > 0
-    assert "location" in result["top_functions_by_cumtime"][0]
-    assert "cumtime_s" in result["top_functions_by_cumtime"][0]
+    entry = result["top_functions_by_cumtime"][0]
+    assert "location" in entry
+    assert "cumtime_s" in entry
+    assert "tottime_s" in entry
+    assert "ncalls" in entry
+    assert "note" in result
+
+
+@pytest.mark.django_db
+def test_get_cprofile_hotspots_with_pyprofile_data_should_sort_by_cumtime_descending(
+    tool, silk_request
+):
+    silk_request(path="/api/test/", pyprofile=SAMPLE_CPROFILE)
+    result = json.loads(
+        tool("get_cprofile_hotspots", request_path="/api/test/", project_only=False)
+    )
+    cumtimes = [f["cumtime_s"] for f in result["top_functions_by_cumtime"]]
+    assert cumtimes == sorted(cumtimes, reverse=True)
 
 
 @pytest.mark.django_db
@@ -95,9 +146,29 @@ def test_get_cprofile_hotspots_with_project_only_false_should_include_all_frames
 
 
 @pytest.mark.django_db
+def test_get_cprofile_hotspots_with_project_only_true_and_no_project_frames_should_return_no_functions_message(  # noqa: E501
+    tool, silk_request
+):
+    silk_request(path="/api/test/", pyprofile=STDLIB_ONLY_CPROFILE)
+    result = tool("get_cprofile_hotspots", request_path="/api/test/", project_only=True)
+    assert "No functions found" in result
+    assert "project_only=False" in result
+
+
+@pytest.mark.django_db
 def test_get_cprofile_hotspots_with_top_n_should_limit_results(tool, silk_request):
     silk_request(path="/api/test/", pyprofile=SAMPLE_CPROFILE)
     result = json.loads(
         tool("get_cprofile_hotspots", request_path="/api/test/", top_n=1, project_only=False)
     )
     assert len(result["top_functions_by_cumtime"]) == 1
+
+
+@pytest.mark.django_db
+def test_get_cprofile_hotspots_with_request_id_should_use_pinned_request(
+    tool, silk_request
+):
+    req1 = silk_request(path="/api/test/", pyprofile=SAMPLE_CPROFILE)
+    silk_request(path="/api/test/", pyprofile="")  # second request, no cprofile data
+    result = json.loads(tool("get_cprofile_hotspots", request_id=str(req1.id)))
+    assert len(result["top_functions_by_cumtime"]) > 0

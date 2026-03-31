@@ -32,6 +32,16 @@ def test_get_request_time_breakdown_with_python_bound_request_should_return_pyth
 
 
 @pytest.mark.django_db
+def test_get_request_time_breakdown_with_zero_total_time_should_return_zero_percentages(
+    tool, silk_request
+):
+    silk_request(path="/api/test/", time_taken=0.0)
+    result = json.loads(tool("get_request_time_breakdown", request_path="/api/test/"))
+    assert result["db_pct"] == 0
+    assert result["python_pct"] == 0
+
+
+@pytest.mark.django_db
 def test_get_request_time_breakdown_with_request_id_should_use_pinned_request(
     tool, silk_request, silk_query
 ):
@@ -72,13 +82,27 @@ def test_get_duplicate_queries_with_n1_pattern_should_return_grouped_duplicates(
 
 
 @pytest.mark.django_db
+def test_get_duplicate_queries_with_request_id_should_use_pinned_request(
+    tool, silk_request, silk_query
+):
+    req1 = silk_request(path="/api/test/")
+    for i in range(3):
+        silk_query(req1, query=f"SELECT * FROM foo WHERE id = {i}")
+    silk_request(path="/api/test/")  # second request with no queries
+    result = json.loads(tool("get_duplicate_queries", request_id=str(req1.id)))
+    assert result[0]["occurrences"] == 3
+
+
+@pytest.mark.django_db
 def test_get_request_queries_with_no_matching_request_should_return_not_found_message(tool):
     result = tool("get_request_queries", request_path="/api/nonexistent/")
     assert "No recorded requests matching" in result
 
 
 @pytest.mark.django_db
-def test_get_request_queries_with_queries_should_return_all_sql(tool, silk_request, silk_query):
+def test_get_request_queries_with_multiple_queries_should_return_all_sql(
+    tool, silk_request, silk_query
+):
     req = silk_request(path="/api/test/")
     silk_query(req, query="SELECT * FROM foo")
     silk_query(req, query="SELECT * FROM bar")
@@ -90,21 +114,59 @@ def test_get_request_queries_with_queries_should_return_all_sql(tool, silk_reque
 
 
 @pytest.mark.django_db
-def test_get_request_queries_with_summary_only_should_return_truncated_sql(
+def test_get_request_queries_with_summary_only_and_long_sql_should_return_truncated_preview(
     tool, silk_request, silk_query
 ):
     req = silk_request(path="/api/test/")
     silk_query(req, query="SELECT " + "x" * 200 + " FROM foo")
-    result = json.loads(tool("get_request_queries", request_path="/api/test/", summary_only=True))
+    result = json.loads(
+        tool("get_request_queries", request_path="/api/test/", summary_only=True)
+    )
     query = result["queries"][0]
     assert "sql_preview" in query
     assert "sql" not in query
+    assert query["sql_preview"].endswith("...")
+
+
+@pytest.mark.django_db
+def test_get_request_queries_with_summary_only_and_short_sql_should_not_truncate(
+    tool, silk_request, silk_query
+):
+    req = silk_request(path="/api/test/")
+    silk_query(req, query="SELECT 1")
+    result = json.loads(
+        tool("get_request_queries", request_path="/api/test/", summary_only=True)
+    )
+    query = result["queries"][0]
+    assert not query["sql_preview"].endswith("...")
+
+
+@pytest.mark.django_db
+def test_get_request_queries_with_request_id_should_use_pinned_request(
+    tool, silk_request, silk_query
+):
+    req1 = silk_request(path="/api/test/")
+    silk_query(req1, query="SELECT * FROM foo")
+    silk_request(path="/api/test/")  # second request with no queries
+    result = json.loads(tool("get_request_queries", request_id=str(req1.id)))
+    assert result["num_queries"] == 1
 
 
 @pytest.mark.django_db
 def test_get_query_sources_with_no_matching_request_should_return_not_found_message(tool):
     result = tool("get_query_sources", request_path="/api/nonexistent/")
     assert "No recorded requests matching" in result
+
+
+@pytest.mark.django_db
+def test_get_query_sources_with_no_filter_should_return_all_queries(
+    tool, silk_request, silk_query
+):
+    req = silk_request(path="/api/test/")
+    silk_query(req, query='SELECT "myapp_user"."id" FROM "myapp_user"')
+    silk_query(req, query='SELECT "myapp_order"."id" FROM "myapp_order"')
+    result = json.loads(tool("get_query_sources", request_path="/api/test/"))
+    assert len(result) == 2
 
 
 @pytest.mark.django_db
@@ -129,8 +191,31 @@ def test_get_query_sources_with_project_traceback_should_include_project_frames(
     silk_query(
         req,
         query="SELECT * FROM foo",
-        traceback='  File "/app/myproject/views.py", line 10, in get\n    qs = Foo.objects.all()\n',
+        traceback=(
+            '  File "/app/myproject/views.py", line 10, in get\n'
+            "    qs = Foo.objects.all()\n"
+        ),
     )
     result = json.loads(tool("get_query_sources", request_path="/api/test/"))
     assert len(result[0]["project_frames"]) > 0
     assert any("views.py" in frame for frame in result[0]["project_frames"])
+
+
+@pytest.mark.django_db
+def test_get_query_sources_with_library_only_traceback_should_use_fallback_message(
+    tool, silk_request, silk_query
+):
+    req = silk_request(path="/api/test/")
+    silk_query(
+        req,
+        query="SELECT * FROM foo",
+        traceback=(
+            '  File "/usr/local/lib/python3.11/site-packages/django/db/models/query.py",'
+            ' line 10, in _fetch_all\n'
+            "    pass\n"
+        ),
+    )
+    result = json.loads(tool("get_query_sources", request_path="/api/test/"))
+    assert result[0]["project_frames"] == [
+        "(no project frames — triggered by Django internals)"
+    ]
