@@ -25,35 +25,41 @@ pip install "django-silk-mcp[drf]"
 
 ## Configuration
 
-Add the MCP server to your project's `.mcp.json`:
+### 1. Add to INSTALLED_APPS
 
-**Direct execution (virtualenv / uv):**
+```python
+INSTALLED_APPS = [
+    ...
+    "silk",
+    "django_silk_mcp",
+]
+```
+
+### 2. Configure your MCP client
+
+Add to your project's `.mcp.json`:
+
+**Without Docker:**
 
 ```json
 {
   "mcpServers": {
     "silk-profiler": {
       "command": "python",
-      "args": ["-m", "django_silk_mcp"],
-      "env": {
-        "DJANGO_SETTINGS_MODULE": "myproject.settings.local"
-      }
+      "args": ["manage.py", "silk_mcp"]
     }
   }
 }
 ```
 
-**Docker:**
+**With Docker:**
 
 ```json
 {
   "mcpServers": {
     "silk-profiler": {
       "command": "docker",
-      "args": ["compose", "run", "--rm", "-i", "api", "python", "-m", "django_silk_mcp"],
-      "env": {
-        "DJANGO_SETTINGS_MODULE": "myproject.settings.local"
-      }
+      "args": ["compose", "run", "--rm", "-i", "api", "python", "manage.py", "silk_mcp"]
     }
   }
 }
