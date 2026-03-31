@@ -27,7 +27,8 @@ def test_filter_project_frames_with_project_frame_should_keep_it():
 
 def test_filter_project_frames_with_site_packages_frame_should_strip_it():
     traceback = (
-        '  File "/usr/local/lib/python3.11/site-packages/django/core/handlers/base.py", line 10, in get\n'
+        '  File "/usr/local/lib/python3.11/site-packages/django/core/handlers/base.py",'
+        ' line 10, in get\n'
         "    pass\n"
     )
     assert _filter_project_frames(traceback) == []
@@ -45,7 +46,8 @@ def test_filter_project_frames_with_mixed_frames_should_keep_only_project_frames
     traceback = (
         '  File "/app/myproject/serializers.py", line 10, in to_representation\n'
         "    return super().to_representation(instance)\n"
-        '  File "/usr/local/lib/python3.11/site-packages/rest_framework/serializers.py", line 500, in to_representation\n'
+        '  File "/usr/local/lib/python3.11/site-packages/rest_framework/serializers.py",'
+        ' line 500, in to_representation\n'
         "    pass\n"
         '  File "/app/myproject/helpers.py", line 5, in get_data\n'
         "    return data\n"

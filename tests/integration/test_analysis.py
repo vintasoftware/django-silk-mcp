@@ -36,7 +36,7 @@ def test_get_request_time_breakdown_with_request_id_should_use_pinned_request(
     tool, silk_request, silk_query
 ):
     req1 = silk_request(path="/api/test/", time_taken=1000.0)
-    req2 = silk_request(path="/api/test/", time_taken=500.0)
+    silk_request(path="/api/test/", time_taken=500.0)
     silk_query(req1, time_taken=800.0)
     result = json.loads(tool("get_request_time_breakdown", request_id=str(req1.id)))
     assert result["total_ms"] == 1000.0

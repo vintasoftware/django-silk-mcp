@@ -77,7 +77,8 @@ def register(mcp: FastMCP) -> None:
 
         Args:
             request_path: The endpoint path to analyze.
-            request_id: Pin analysis to a specific request ID (from get_slow_requests/compare_requests)
+            request_id: Pin analysis to a specific request ID
+                        (from get_slow_requests/compare_requests)
                         instead of the most recent one matching request_path.
             top_n: Number of top functions to return (default 20).
             project_only: Strip site-packages / stdlib frames and show only project code

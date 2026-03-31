@@ -59,6 +59,6 @@ SAMPLE_CPROFILE = """\
    ncalls  tottime  percall  cumtime  percall filename:lineno(function)
         1    0.002    0.002    0.003    0.003 /app/myproject/views.py:42(get_queryset)
         1    0.001    0.001    0.001    0.001 /app/myproject/serializers.py:10(to_representation)
-        2    0.000    0.000    0.000    0.000 /usr/local/lib/python3.11/site-packages/django/db/models/sql/compiler.py:100(_fetch_all)
+        2    0.000    0.000    0.000    0.000 /usr/local/lib/python3.11/site-packages/django/db/models/sql/compiler.py:100(_fetch_all)  # noqa: E501
         1    0.000    0.000    0.000    0.000 {built-in method builtins.exec}
 """

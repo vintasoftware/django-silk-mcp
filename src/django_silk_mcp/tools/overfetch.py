@@ -4,7 +4,11 @@ from collections import defaultdict
 from mcp.server.fastmcp import FastMCP
 from silk.models import SQLQuery as SilkSQLQuery
 
-from django_silk_mcp.helpers import _get_serializer_fields, _parse_columns_by_table, _resolve_request
+from django_silk_mcp.helpers import (
+    _get_serializer_fields,
+    _parse_columns_by_table,
+    _resolve_request,
+)
 
 try:
     from rest_framework.serializers import Serializer  # noqa: F401

@@ -11,7 +11,9 @@ def test_get_most_expensive_endpoints_with_no_data_should_return_no_requests_mes
 
 
 @pytest.mark.django_db
-def test_get_most_expensive_endpoints_with_data_should_return_ranked_list(tool, silk_request, silk_query):
+def test_get_most_expensive_endpoints_with_data_should_return_ranked_list(
+    tool, silk_request, silk_query
+):
     req = silk_request(path="/api/slow/", time_taken=1000.0)
     silk_query(req, time_taken=800.0)
     result = json.loads(tool("get_most_expensive_endpoints"))
@@ -29,7 +31,9 @@ def test_get_most_expensive_endpoints_with_limit_should_respect_it(tool, silk_re
 
 
 @pytest.mark.django_db
-def test_get_slow_queries_with_no_slow_queries_should_return_not_found_message(tool, silk_request, silk_query):
+def test_get_slow_queries_with_no_slow_queries_should_return_not_found_message(
+    tool, silk_request, silk_query
+):
     req = silk_request()
     silk_query(req, time_taken=10.0)
     result = tool("get_slow_queries", threshold_ms=1000.0)
@@ -48,7 +52,9 @@ def test_get_slow_queries_with_slow_queries_should_return_list(tool, silk_reques
 
 
 @pytest.mark.django_db
-def test_get_slow_requests_with_no_slow_requests_should_return_not_found_message(tool, silk_request):
+def test_get_slow_requests_with_no_slow_requests_should_return_not_found_message(
+    tool, silk_request
+):
     silk_request(time_taken=100.0)
     result = tool("get_slow_requests", threshold_ms=1000.0)
     assert "No requests slower than" in result
@@ -90,7 +96,7 @@ def test_compare_requests_with_data_should_return_requests_newest_first(tool, si
 @pytest.mark.django_db
 def test_compare_requests_with_burst_requests_should_deduplicate(tool, silk_request):
     now = datetime.now(tz=timezone.utc)
-    # Two requests within 2 seconds — should be deduplicated to the slower one
+    # Two requests within 2 seconds — deduplicated to the slower one
     silk_request(path="/api/orders/", time_taken=1000.0, start_time=now)
     silk_request(path="/api/orders/", time_taken=200.0, start_time=now + timedelta(milliseconds=500))
     result = json.loads(tool("compare_requests", request_path="/api/orders/"))

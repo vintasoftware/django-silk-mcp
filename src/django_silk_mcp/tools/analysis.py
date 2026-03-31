@@ -144,7 +144,8 @@ def register(mcp: FastMCP) -> None:
 
         Args:
             request_path: The endpoint path to analyze.
-            request_id: Pin analysis to a specific request ID (from get_slow_requests/compare_requests)
+            request_id: Pin analysis to a specific request ID
+                        (from get_slow_requests/compare_requests)
                         instead of the most recent one matching request_path.
             table_filter: Optional table name substring to filter queries (e.g. "auth_user").
                           When provided, only queries whose SQL contains this string are shown.
