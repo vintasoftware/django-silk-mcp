@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from tests.integration.conftest import MALFORMED_CPROFILE, SAMPLE_CPROFILE, STDLIB_ONLY_CPROFILE
+from tests.tools.conftest import MALFORMED_CPROFILE, SAMPLE_CPROFILE, STDLIB_ONLY_CPROFILE
 
 
 @pytest.mark.django_db
