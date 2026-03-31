@@ -1,4 +1,3 @@
-import pytest
 
 from django_silk_mcp.helpers import (
     _filter_project_frames,
@@ -6,7 +5,6 @@ from django_silk_mcp.helpers import (
     _parse_columns_by_table,
     _requote_sql_for_explain,
 )
-
 
 # ---------------------------------------------------------------------------
 # _filter_project_frames
