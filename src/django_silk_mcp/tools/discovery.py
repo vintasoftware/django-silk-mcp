@@ -5,7 +5,7 @@ from mcp.server.fastmcp import FastMCP
 from silk.models import Request as SilkRequest
 from silk.models import SQLQuery as SilkSQLQuery
 
-from django_silk_mcp.helpers import _db_time_subquery, _resolve_request
+from django_silk_mcp.helpers import _db_time_subquery
 
 
 def register(mcp: FastMCP) -> None:
