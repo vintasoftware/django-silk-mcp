@@ -5,13 +5,13 @@ import pytest
 from tests.tools.conftest import MALFORMED_CPROFILE, SAMPLE_CPROFILE, STDLIB_ONLY_CPROFILE
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_python_profiles_with_no_matching_request_should_return_not_found_message(tool):
     result = tool("get_python_profiles", request_path="/api/nonexistent/")
     assert "No recorded requests matching" in result
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_python_profiles_with_no_profile_data_should_return_no_silk_profile_message(
     tool, silk_request
 ):
@@ -20,7 +20,7 @@ def test_get_python_profiles_with_no_profile_data_should_return_no_silk_profile_
     assert "No @silk_profile blocks recorded" in result
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_python_profiles_with_profile_data_should_return_profile_blocks(
     tool, silk_request, silk_profile
 ):
@@ -37,7 +37,7 @@ def test_get_python_profiles_with_profile_data_should_return_profile_blocks(
     assert "tip" in result
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_python_profiles_with_attached_queries_should_compute_db_ms_and_num_queries(
     tool, silk_request, silk_query, silk_profile
 ):
@@ -53,7 +53,7 @@ def test_get_python_profiles_with_attached_queries_should_compute_db_ms_and_num_
     assert block["python_ms"] == 50.0
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_python_profiles_with_multiple_profiles_should_return_sorted_by_time_descending(
     tool, silk_request, silk_profile
 ):
@@ -65,7 +65,7 @@ def test_get_python_profiles_with_multiple_profiles_should_return_sorted_by_time
     assert times == sorted(times, reverse=True)
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_python_profiles_with_request_id_should_use_pinned_request(
     tool, silk_request, silk_profile
 ):
@@ -76,13 +76,13 @@ def test_get_python_profiles_with_request_id_should_use_pinned_request(
     assert result["profile_blocks"][0]["name"] == "func_on_req1"
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_cprofile_hotspots_with_no_matching_request_should_return_not_found_message(tool):
     result = tool("get_cprofile_hotspots", request_path="/api/nonexistent/")
     assert "No recorded requests matching" in result
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_cprofile_hotspots_with_no_pyprofile_should_return_no_cprofile_message(
     tool, silk_request
 ):
@@ -91,7 +91,7 @@ def test_get_cprofile_hotspots_with_no_pyprofile_should_return_no_cprofile_messa
     assert "No cProfile data" in result
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_cprofile_hotspots_with_pyprofile_data_should_return_all_expected_fields(
     tool, silk_request
 ):
@@ -108,7 +108,7 @@ def test_get_cprofile_hotspots_with_pyprofile_data_should_return_all_expected_fi
     assert "note" in result
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_cprofile_hotspots_with_pyprofile_data_should_sort_by_cumtime_descending(
     tool, silk_request
 ):
@@ -120,7 +120,7 @@ def test_get_cprofile_hotspots_with_pyprofile_data_should_sort_by_cumtime_descen
     assert cumtimes == sorted(cumtimes, reverse=True)
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_cprofile_hotspots_with_project_only_true_should_strip_site_packages(
     tool, silk_request
 ):
@@ -133,7 +133,7 @@ def test_get_cprofile_hotspots_with_project_only_true_should_strip_site_packages
     assert not any("{built-in" in loc for loc in locations)
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_cprofile_hotspots_with_project_only_false_should_include_all_frames(
     tool, silk_request
 ):
@@ -145,7 +145,7 @@ def test_get_cprofile_hotspots_with_project_only_false_should_include_all_frames
     assert any("site-packages" in loc or "{built-in" in loc for loc in locations)
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_cprofile_hotspots_with_project_only_true_and_no_project_frames_should_return_no_functions_message(  # noqa: E501
     tool, silk_request
 ):
@@ -155,7 +155,7 @@ def test_get_cprofile_hotspots_with_project_only_true_and_no_project_frames_shou
     assert "project_only=False" in result
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_cprofile_hotspots_with_top_n_should_limit_results(tool, silk_request):
     silk_request(path="/api/test/", pyprofile=SAMPLE_CPROFILE)
     result = json.loads(
@@ -164,7 +164,7 @@ def test_get_cprofile_hotspots_with_top_n_should_limit_results(tool, silk_reques
     assert len(result["top_functions_by_cumtime"]) == 1
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_cprofile_hotspots_with_request_id_should_use_pinned_request(
     tool, silk_request
 ):
@@ -174,7 +174,7 @@ def test_get_cprofile_hotspots_with_request_id_should_use_pinned_request(
     assert len(result["top_functions_by_cumtime"]) > 0
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_cprofile_hotspots_with_malformed_lines_should_skip_them_gracefully(
     tool, silk_request
 ):

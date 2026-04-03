@@ -3,13 +3,13 @@ import json
 import pytest
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_request_time_breakdown_with_no_matching_request_should_return_not_found_message(tool):
     result = tool("get_request_time_breakdown", request_path="/api/nonexistent/")
     assert "No recorded requests matching" in result
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_request_time_breakdown_with_db_bound_request_should_return_db_bound_verdict(
     tool, silk_request, silk_query
 ):
@@ -20,7 +20,7 @@ def test_get_request_time_breakdown_with_db_bound_request_should_return_db_bound
     assert "DB-bound" in result["verdict"]
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_request_time_breakdown_with_python_bound_request_should_return_python_bound_verdict(
     tool, silk_request, silk_query
 ):
@@ -31,7 +31,7 @@ def test_get_request_time_breakdown_with_python_bound_request_should_return_pyth
     assert "Python-bound" in result["verdict"]
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_request_time_breakdown_with_zero_total_time_should_return_zero_percentages(
     tool, silk_request
 ):
@@ -41,7 +41,7 @@ def test_get_request_time_breakdown_with_zero_total_time_should_return_zero_perc
     assert result["python_pct"] == 0
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_request_time_breakdown_with_request_id_should_use_pinned_request(
     tool, silk_request, silk_query
 ):
@@ -52,13 +52,13 @@ def test_get_request_time_breakdown_with_request_id_should_use_pinned_request(
     assert result["total_ms"] == 1000.0
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_duplicate_queries_with_no_matching_request_should_return_not_found_message(tool):
     result = tool("get_duplicate_queries", request_path="/api/nonexistent/")
     assert "No recorded requests matching" in result
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_duplicate_queries_with_no_duplicates_should_return_no_n1_message(
     tool, silk_request, silk_query
 ):
@@ -69,7 +69,7 @@ def test_get_duplicate_queries_with_no_duplicates_should_return_no_n1_message(
     assert "No duplicate queries detected" in result
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_duplicate_queries_with_n1_pattern_should_return_grouped_duplicates(
     tool, silk_request, silk_query
 ):
@@ -81,7 +81,7 @@ def test_get_duplicate_queries_with_n1_pattern_should_return_grouped_duplicates(
     assert result[0]["occurrences"] == 3
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_duplicate_queries_with_request_id_should_use_pinned_request(
     tool, silk_request, silk_query
 ):
@@ -93,13 +93,13 @@ def test_get_duplicate_queries_with_request_id_should_use_pinned_request(
     assert result[0]["occurrences"] == 3
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_request_queries_with_no_matching_request_should_return_not_found_message(tool):
     result = tool("get_request_queries", request_path="/api/nonexistent/")
     assert "No recorded requests matching" in result
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_request_queries_with_multiple_queries_should_return_all_sql(
     tool, silk_request, silk_query
 ):
@@ -113,7 +113,7 @@ def test_get_request_queries_with_multiple_queries_should_return_all_sql(
     assert "SELECT * FROM bar" in sqls
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_request_queries_with_summary_only_and_long_sql_should_return_truncated_preview(
     tool, silk_request, silk_query
 ):
@@ -128,7 +128,7 @@ def test_get_request_queries_with_summary_only_and_long_sql_should_return_trunca
     assert query["sql_preview"].endswith("...")
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_request_queries_with_summary_only_and_short_sql_should_not_truncate(
     tool, silk_request, silk_query
 ):
@@ -141,7 +141,7 @@ def test_get_request_queries_with_summary_only_and_short_sql_should_not_truncate
     assert not query["sql_preview"].endswith("...")
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_request_queries_with_request_id_should_use_pinned_request(
     tool, silk_request, silk_query
 ):
@@ -152,13 +152,13 @@ def test_get_request_queries_with_request_id_should_use_pinned_request(
     assert result["num_queries"] == 1
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_query_sources_with_no_matching_request_should_return_not_found_message(tool):
     result = tool("get_query_sources", request_path="/api/nonexistent/")
     assert "No recorded requests matching" in result
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_query_sources_with_no_filter_should_return_all_queries(
     tool, silk_request, silk_query
 ):
@@ -169,7 +169,7 @@ def test_get_query_sources_with_no_filter_should_return_all_queries(
     assert len(result) == 2
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_query_sources_with_table_filter_should_return_only_matching_queries(
     tool, silk_request, silk_query
 ):
@@ -183,7 +183,7 @@ def test_get_query_sources_with_table_filter_should_return_only_matching_queries
     assert "myapp_user" in result[0]["sql_preview"]
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_query_sources_with_project_traceback_should_include_project_frames(
     tool, silk_request, silk_query
 ):
@@ -201,7 +201,7 @@ def test_get_query_sources_with_project_traceback_should_include_project_frames(
     assert any("views.py" in frame for frame in result[0]["project_frames"])
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_query_sources_with_library_only_traceback_should_use_fallback_message(
     tool, silk_request, silk_query
 ):

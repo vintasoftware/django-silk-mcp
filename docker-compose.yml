@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: silk_mcp
+      POSTGRES_PASSWORD: silk_mcp
+      POSTGRES_DB: silk_mcp_test
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U silk_mcp"]
+      interval: 5s
+      timeout: 3s
+      retries: 5

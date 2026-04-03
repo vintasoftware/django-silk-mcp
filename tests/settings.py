@@ -1,8 +1,17 @@
+import os
+
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": ":memory:",
-    }
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": os.environ.get("POSTGRES_DB", "silk_mcp_test"),
+        "USER": os.environ.get("POSTGRES_USER", "silk_mcp"),
+        "PASSWORD": os.environ.get("POSTGRES_PASSWORD", "silk_mcp"),
+        "HOST": os.environ.get("POSTGRES_HOST", "localhost"),
+        "PORT": os.environ.get("POSTGRES_PORT", "5433"),
+        "TEST": {
+            "NAME": "silk_mcp_test",
+        },
+    },
 }
 
 INSTALLED_APPS = [

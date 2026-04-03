@@ -4,13 +4,13 @@ from unittest.mock import patch
 import pytest
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_overfetched_fields_with_no_matching_request_should_return_not_found_message(tool):
     result = tool("get_overfetched_fields", request_path="/api/nonexistent/")
     assert "No recorded requests matching" in result
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_overfetched_fields_with_select_queries_should_return_columns_by_table(
     tool, silk_request, silk_query
 ):
@@ -22,7 +22,7 @@ def test_get_overfetched_fields_with_select_queries_should_return_columns_by_tab
     assert "email" in result["sql_columns_by_table"]["myapp_user"]
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_overfetched_fields_with_select_queries_should_include_path_and_note_keys(
     tool, silk_request, silk_query
 ):
@@ -33,7 +33,7 @@ def test_get_overfetched_fields_with_select_queries_should_include_path_and_note
     assert "note" in result
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_overfetched_fields_without_drf_should_indicate_unavailable_serializer(
     tool, silk_request, silk_query
 ):
@@ -43,7 +43,7 @@ def test_get_overfetched_fields_without_drf_should_indicate_unavailable_serializ
     assert isinstance(result["serializer_fields"], str)
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_overfetched_fields_with_only_non_select_queries_should_return_empty_columns(
     tool, silk_request, silk_query
 ):
@@ -53,7 +53,7 @@ def test_get_overfetched_fields_with_only_non_select_queries_should_return_empty
     assert result["sql_columns_by_table"] == {}
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_overfetched_fields_with_multiple_select_queries_should_deduplicate_columns(
     tool, silk_request, silk_query
 ):
@@ -67,7 +67,7 @@ def test_get_overfetched_fields_with_multiple_select_queries_should_deduplicate_
     assert "name" in cols
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_overfetched_fields_with_mixed_queries_should_only_include_select_columns(
     tool, silk_request, silk_query
 ):
@@ -80,7 +80,7 @@ def test_get_overfetched_fields_with_mixed_queries_should_only_include_select_co
     assert "email" not in cols
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_overfetched_fields_with_request_id_should_pin_to_specific_request(
     tool, silk_request, silk_query
 ):
@@ -91,7 +91,7 @@ def test_get_overfetched_fields_with_request_id_should_pin_to_specific_request(
     assert "myapp_user" in result["sql_columns_by_table"]
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_overfetched_fields_with_resolved_serializer_should_return_field_list(
     tool, silk_request, silk_query
 ):

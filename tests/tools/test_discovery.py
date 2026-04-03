@@ -4,13 +4,13 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_most_expensive_endpoints_with_no_data_should_return_no_requests_message(tool):
     result = tool("get_most_expensive_endpoints")
     assert "No requests recorded yet" in result
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_most_expensive_endpoints_with_data_should_return_ranked_list(
     tool, silk_request, silk_query
 ):
@@ -22,7 +22,7 @@ def test_get_most_expensive_endpoints_with_data_should_return_ranked_list(
     assert "/api/slow/" in paths
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_most_expensive_endpoints_with_data_should_include_expected_fields(
     tool, silk_request, silk_query
 ):
@@ -39,7 +39,7 @@ def test_get_most_expensive_endpoints_with_data_should_include_expected_fields(
     assert "request_count" in row
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_most_expensive_endpoints_with_multiple_endpoints_should_order_by_db_time_descending(
     tool, silk_request, silk_query
 ):
@@ -52,7 +52,7 @@ def test_get_most_expensive_endpoints_with_multiple_endpoints_should_order_by_db
     assert paths.index("/api/expensive/") < paths.index("/api/cheap/")
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_most_expensive_endpoints_with_limit_should_respect_it(
     tool, silk_request, silk_query
 ):
@@ -63,7 +63,7 @@ def test_get_most_expensive_endpoints_with_limit_should_respect_it(
     assert len(result) <= 3
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_slow_queries_with_no_slow_queries_should_return_not_found_message(
     tool, silk_request, silk_query
 ):
@@ -74,7 +74,7 @@ def test_get_slow_queries_with_no_slow_queries_should_return_not_found_message(
     assert "1000.0ms" in result
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_slow_queries_with_slow_queries_should_return_list(tool, silk_request, silk_query):
     req = silk_request(path="/api/slow/")
     silk_query(req, query="SELECT * FROM foo", time_taken=500.0)
@@ -87,7 +87,7 @@ def test_get_slow_queries_with_slow_queries_should_return_list(tool, silk_reques
     assert "request_method" in result[0]
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_slow_queries_with_multiple_queries_should_order_by_time_descending(
     tool, silk_request, silk_query
 ):
@@ -99,7 +99,7 @@ def test_get_slow_queries_with_multiple_queries_should_order_by_time_descending(
     assert times == sorted(times, reverse=True)
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_slow_queries_with_limit_should_respect_it(tool, silk_request, silk_query):
     req = silk_request(path="/api/slow/")
     for i in range(5):
@@ -108,7 +108,7 @@ def test_get_slow_queries_with_limit_should_respect_it(tool, silk_request, silk_
     assert len(result) <= 3
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_slow_queries_with_default_threshold_should_filter_fast_queries(
     tool, silk_request, silk_query
 ):
@@ -118,7 +118,7 @@ def test_get_slow_queries_with_default_threshold_should_filter_fast_queries(
     assert "No queries slower than" in result
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_slow_requests_with_no_slow_requests_should_return_not_found_message(
     tool, silk_request
 ):
@@ -128,7 +128,7 @@ def test_get_slow_requests_with_no_slow_requests_should_return_not_found_message
     assert "1000.0ms" in result
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_slow_requests_with_slow_requests_should_return_list(tool, silk_request):
     silk_request(path="/api/slow/", time_taken=2000.0)
     result = json.loads(tool("get_slow_requests", threshold_ms=500.0))
@@ -143,7 +143,7 @@ def test_get_slow_requests_with_slow_requests_should_return_list(tool, silk_requ
     assert "start_time" in result[0]
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_slow_requests_with_multiple_requests_should_order_by_total_time_descending(
     tool, silk_request
 ):
@@ -154,7 +154,7 @@ def test_get_slow_requests_with_multiple_requests_should_order_by_total_time_des
     assert total_times == sorted(total_times, reverse=True)
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_slow_requests_with_limit_should_respect_it(tool, silk_request):
     for i in range(5):
         silk_request(path=f"/api/slow{i}/", time_taken=float(1000 + i * 100))
@@ -162,7 +162,7 @@ def test_get_slow_requests_with_limit_should_respect_it(tool, silk_request):
     assert len(result) <= 3
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_get_slow_requests_with_default_threshold_should_filter_fast_requests(
     tool, silk_request
 ):
@@ -171,14 +171,14 @@ def test_get_slow_requests_with_default_threshold_should_filter_fast_requests(
     assert "No requests slower than" in result
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_compare_requests_with_no_matching_path_should_return_not_found_message(tool):
     result = tool("compare_requests", request_path="/api/nonexistent/")
     assert "No recorded requests matching" in result
     assert "/api/nonexistent/" in result
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_compare_requests_with_data_should_return_requests_newest_first(tool, silk_request):
     now = datetime.now(tz=timezone.utc)
     silk_request(path="/api/orders/", time_taken=800.0, start_time=now - timedelta(seconds=10))
@@ -190,7 +190,7 @@ def test_compare_requests_with_data_should_return_requests_newest_first(tool, si
     assert rows[0]["start_time"] > rows[1]["start_time"]
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_compare_requests_with_data_should_include_expected_fields(tool, silk_request):
     silk_request(path="/api/orders/", time_taken=600.0)
     result = json.loads(tool("compare_requests", request_path="/api/orders/"))
@@ -208,7 +208,7 @@ def test_compare_requests_with_data_should_include_expected_fields(tool, silk_re
     assert "num_queries" in row
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_compare_requests_with_partial_path_should_match_requests(tool, silk_request):
     silk_request(path="/api/orders/123/", time_taken=500.0)
     result = json.loads(tool("compare_requests", request_path="/api/orders/"))
@@ -216,7 +216,7 @@ def test_compare_requests_with_partial_path_should_match_requests(tool, silk_req
     assert len(rows) == 1
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_compare_requests_with_limit_should_respect_it(tool, silk_request):
     now = datetime.now(tz=timezone.utc)
     for i in range(6):
@@ -230,7 +230,7 @@ def test_compare_requests_with_limit_should_respect_it(tool, silk_request):
     assert len(rows) <= 3
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_compare_requests_with_burst_requests_should_deduplicate(tool, silk_request):
     now = datetime.now(tz=timezone.utc)
     # Two requests within 2 seconds — deduplicated to the slower one
@@ -244,7 +244,7 @@ def test_compare_requests_with_burst_requests_should_deduplicate(tool, silk_requ
     assert rows[0]["total_ms"] == 1000.0
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(databases=["default"])
 def test_compare_requests_with_well_separated_requests_should_keep_all(tool, silk_request):
     now = datetime.now(tz=timezone.utc)
     silk_request(path="/api/orders/", time_taken=500.0, start_time=now - timedelta(seconds=5))
