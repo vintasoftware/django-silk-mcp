@@ -17,8 +17,12 @@ DATABASES = {
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.auth",
+    "rest_framework",
     "silk",
     "django_silk_mcp",
 ]
 
 SILKY_PYTHON_PROFILER = False
+DJANGO_MCP_GET_SERVER_INSTRUCTIONS_TOOL = False
+
+ROOT_URLCONF = "tests.urls"

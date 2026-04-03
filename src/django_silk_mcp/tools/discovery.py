@@ -1,14 +1,14 @@
 import json
 
 from django.db.models import Avg, Count, F
-from mcp.server.fastmcp import FastMCP
+from mcp_server.djangomcp import DjangoMCP
 from silk.models import Request as SilkRequest
 from silk.models import SQLQuery as SilkSQLQuery
 
 from django_silk_mcp.helpers import _db_time_subquery
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: DjangoMCP) -> None:
     @mcp.tool()
     def get_most_expensive_endpoints(limit: int = 10) -> str:
         """

@@ -11,11 +11,8 @@ requires-python = ">=3.11"
 dependencies = [
     "django>=4.2",
     "django-silk>=5.0",
-    "mcp>=1.0",
+    "django-mcp-server",
 ]
-
-[project.optional-dependencies]
-drf = ["djangorestframework>=3.14"]
 
 [dependency-groups]
 dev = [

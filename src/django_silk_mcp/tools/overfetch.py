@@ -1,7 +1,7 @@
 import json
 from collections import defaultdict
 
-from mcp.server.fastmcp import FastMCP
+from mcp_server.djangomcp import DjangoMCP
 from silk.models import SQLQuery as SilkSQLQuery
 
 from django_silk_mcp.helpers import (
@@ -18,7 +18,7 @@ except ImportError:
     HAS_DRF = False
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: DjangoMCP) -> None:
     @mcp.tool()
     def get_overfetched_fields(request_path: str = "", request_id: str = "") -> str:
         """

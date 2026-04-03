@@ -17,12 +17,6 @@ pip install django-silk-mcp
 uv add django-silk-mcp
 ```
 
-For `get_overfetched_fields` serializer introspection (optional):
-
-```bash
-pip install "django-silk-mcp[drf]"
-```
-
 ## Configuration
 
 ### 1. Add to INSTALLED_APPS
@@ -30,6 +24,7 @@ pip install "django-silk-mcp[drf]"
 ```python
 INSTALLED_APPS = [
     ...
+    "rest_framework",
     "silk",
     "django_silk_mcp",
 ]
@@ -37,29 +32,26 @@ INSTALLED_APPS = [
 
 ### 2. Configure your MCP client
 
-Add to your project's `.mcp.json`:
+Expose the MCP server as a URL inside your Django app. Works on both WSGI and ASGI with no extra infrastructure.
 
-**Without Docker:**
+Add to your root `urls.py`:
 
-```json
-{
-  "mcpServers": {
-    "silk-profiler": {
-      "command": "python",
-      "args": ["manage.py", "silk_mcp"]
-    }
-  }
-}
+```python
+
+urlpatterns = [
+    ...
+    path("silk/", include("silk.urls", namespace="silk")),
+    path("silk/", include("django_silk_mcp.urls")),
+]
 ```
 
-**With Docker:**
+This serves the MCP endpoint at `/silk/mcp`. Then configure your MCP client with the URL:
 
 ```json
 {
   "mcpServers": {
     "silk-profiler": {
-      "command": "docker",
-      "args": ["compose", "run", "--rm", "-i", "api", "python", "manage.py", "silk_mcp"]
+      "url": "http://localhost:<port>/silk/mcp"
     }
   }
 }
@@ -105,5 +97,6 @@ curl http://localhost:8000/api/your-endpoint/
 ## Links
 
 - [django-silk documentation](https://github.com/jazzband/django-silk)
+- [django-mcp-server documentation](https://github.com/gts360/django-mcp-server)
 - [MCP documentation](https://modelcontextprotocol.io/)
 - [MCP-compatible AI assistants](https://modelcontextprotocol.io/clients)

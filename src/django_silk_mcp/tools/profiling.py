@@ -1,12 +1,12 @@
 import json
 
-from mcp.server.fastmcp import FastMCP
+from mcp_server.djangomcp import DjangoMCP
 from silk.models import Profile as SilkProfile
 
 from django_silk_mcp.helpers import _resolve_request
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: DjangoMCP) -> None:
     @mcp.tool()
     def get_python_profiles(request_path: str = "", request_id: str = "") -> str:
         """

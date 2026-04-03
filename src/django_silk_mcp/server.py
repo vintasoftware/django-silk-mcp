@@ -1,8 +1,8 @@
-from mcp.server.fastmcp import FastMCP
+from mcp_server.djangomcp import DjangoMCP
 
 
-def create_server() -> FastMCP:
-    mcp = FastMCP("silk-profiler")
+def create_server() -> DjangoMCP:
+    mcp = DjangoMCP(name="silk-profiler", stateless=True)
 
     # Imports are deferred because tool modules import silk.models,
     # which requires django.setup() to have run first.
