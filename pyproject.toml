@@ -16,6 +16,8 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "tox>=4",
+    "tox-uv>=1",
     "pytest",
     "pytest-django",
     "pytest-cov",
