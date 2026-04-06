@@ -24,7 +24,6 @@ dev = [
     "model-bakery",
     "psycopg2-binary",
     "ruff",
-    "flake8>=7.3.0",
 ]
 
 [build-system]
@@ -39,4 +38,14 @@ addopts = "--reuse-db --cov=src/django_silk_mcp --cov-report=term-missing --cov-
 [tool.ruff]
 target-version = "py311"
 line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "UP",  # pyupgrade
+    "DJ",  # flake8-django
+]
 
