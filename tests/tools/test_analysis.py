@@ -119,9 +119,7 @@ def test_get_request_queries_with_summary_only_and_long_sql_should_return_trunca
 ):
     req = silk_request(path="/api/test/")
     silk_query(req, query="SELECT " + "x" * 200 + " FROM foo")
-    result = json.loads(
-        tool("get_request_queries", request_path="/api/test/", summary_only=True)
-    )
+    result = json.loads(tool("get_request_queries", request_path="/api/test/", summary_only=True))
     query = result["queries"][0]
     assert "sql_preview" in query
     assert "sql" not in query
@@ -134,9 +132,7 @@ def test_get_request_queries_with_summary_only_and_short_sql_should_not_truncate
 ):
     req = silk_request(path="/api/test/")
     silk_query(req, query="SELECT 1")
-    result = json.loads(
-        tool("get_request_queries", request_path="/api/test/", summary_only=True)
-    )
+    result = json.loads(tool("get_request_queries", request_path="/api/test/", summary_only=True))
     query = result["queries"][0]
     assert not query["sql_preview"].endswith("...")
 
@@ -159,9 +155,7 @@ def test_get_query_sources_with_no_matching_request_should_return_not_found_mess
 
 
 @pytest.mark.django_db(databases=["default"])
-def test_get_query_sources_with_no_filter_should_return_all_queries(
-    tool, silk_request, silk_query
-):
+def test_get_query_sources_with_no_filter_should_return_all_queries(tool, silk_request, silk_query):
     req = silk_request(path="/api/test/")
     silk_query(req, query='SELECT "myapp_user"."id" FROM "myapp_user"')
     silk_query(req, query='SELECT "myapp_order"."id" FROM "myapp_order"')
@@ -192,8 +186,7 @@ def test_get_query_sources_with_project_traceback_should_include_project_frames(
         req,
         query="SELECT * FROM foo",
         traceback=(
-            '  File "/app/myproject/views.py", line 10, in get\n'
-            "    qs = Foo.objects.all()\n"
+            '  File "/app/myproject/views.py", line 10, in get\n    qs = Foo.objects.all()\n'
         ),
     )
     result = json.loads(tool("get_query_sources", request_path="/api/test/"))
@@ -211,11 +204,9 @@ def test_get_query_sources_with_library_only_traceback_should_use_fallback_messa
         query="SELECT * FROM foo",
         traceback=(
             '  File "/usr/local/lib/python3.11/site-packages/django/db/models/query.py",'
-            ' line 10, in _fetch_all\n'
+            " line 10, in _fetch_all\n"
             "    pass\n"
         ),
     )
     result = json.loads(tool("get_query_sources", request_path="/api/test/"))
-    assert result[0]["project_frames"] == [
-        "(no project frames — triggered by Django internals)"
-    ]
+    assert result[0]["project_frames"] == ["(no project frames — triggered by Django internals)"]

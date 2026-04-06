@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -53,9 +53,7 @@ def test_get_most_expensive_endpoints_with_multiple_endpoints_should_order_by_db
 
 
 @pytest.mark.django_db(databases=["default"])
-def test_get_most_expensive_endpoints_with_limit_should_respect_it(
-    tool, silk_request, silk_query
-):
+def test_get_most_expensive_endpoints_with_limit_should_respect_it(tool, silk_request, silk_query):
     for i in range(5):
         req = silk_request(path=f"/api/endpoint{i}/", time_taken=float(i * 100))
         silk_query(req, time_taken=float(i * 80))
@@ -163,9 +161,7 @@ def test_get_slow_requests_with_limit_should_respect_it(tool, silk_request):
 
 
 @pytest.mark.django_db(databases=["default"])
-def test_get_slow_requests_with_default_threshold_should_filter_fast_requests(
-    tool, silk_request
-):
+def test_get_slow_requests_with_default_threshold_should_filter_fast_requests(tool, silk_request):
     silk_request(time_taken=100.0)
     result = tool("get_slow_requests")
     assert "No requests slower than" in result
@@ -180,7 +176,7 @@ def test_compare_requests_with_no_matching_path_should_return_not_found_message(
 
 @pytest.mark.django_db(databases=["default"])
 def test_compare_requests_with_data_should_return_requests_newest_first(tool, silk_request):
-    now = datetime.now(tz=timezone.utc)
+    now = datetime.now(tz=UTC)
     silk_request(path="/api/orders/", time_taken=800.0, start_time=now - timedelta(seconds=10))
     silk_request(path="/api/orders/", time_taken=600.0, start_time=now)
     result = json.loads(tool("compare_requests", request_path="/api/orders/"))
@@ -218,7 +214,7 @@ def test_compare_requests_with_partial_path_should_match_requests(tool, silk_req
 
 @pytest.mark.django_db(databases=["default"])
 def test_compare_requests_with_limit_should_respect_it(tool, silk_request):
-    now = datetime.now(tz=timezone.utc)
+    now = datetime.now(tz=UTC)
     for i in range(6):
         silk_request(
             path="/api/orders/",
@@ -232,7 +228,7 @@ def test_compare_requests_with_limit_should_respect_it(tool, silk_request):
 
 @pytest.mark.django_db(databases=["default"])
 def test_compare_requests_with_burst_requests_should_deduplicate(tool, silk_request):
-    now = datetime.now(tz=timezone.utc)
+    now = datetime.now(tz=UTC)
     # Two requests within 2 seconds — deduplicated to the slower one
     silk_request(path="/api/orders/", time_taken=1000.0, start_time=now)
     silk_request(
@@ -246,7 +242,7 @@ def test_compare_requests_with_burst_requests_should_deduplicate(tool, silk_requ
 
 @pytest.mark.django_db(databases=["default"])
 def test_compare_requests_with_well_separated_requests_should_keep_all(tool, silk_request):
-    now = datetime.now(tz=timezone.utc)
+    now = datetime.now(tz=UTC)
     silk_request(path="/api/orders/", time_taken=500.0, start_time=now - timedelta(seconds=5))
     silk_request(path="/api/orders/", time_taken=700.0, start_time=now)
     result = json.loads(tool("compare_requests", request_path="/api/orders/"))

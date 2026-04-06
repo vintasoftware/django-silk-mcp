@@ -97,8 +97,9 @@ def test_get_overfetched_fields_with_resolved_serializer_should_return_field_lis
 ):
     req = silk_request(path="/api/test/")
     silk_query(req, query='SELECT "myapp_user"."id", "myapp_user"."secret" FROM "myapp_user"')
-    with patch("django_silk_mcp.tools.overfetch.HAS_DRF", True), patch(
-        "django_silk_mcp.tools.overfetch._get_serializer_fields", return_value=["id"]
+    with (
+        patch("django_silk_mcp.tools.overfetch.HAS_DRF", True),
+        patch("django_silk_mcp.tools.overfetch._get_serializer_fields", return_value=["id"]),
     ):
         result = json.loads(tool("get_overfetched_fields", request_path="/api/test/"))
     assert result["serializer_fields"] == ["id"]

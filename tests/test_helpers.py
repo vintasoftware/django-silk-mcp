@@ -1,4 +1,3 @@
-
 from django_silk_mcp.helpers import (
     _filter_project_frames,
     _normalize_query,
@@ -18,8 +17,7 @@ def test_filter_project_frames_with_empty_string_should_return_empty_list():
 
 def test_filter_project_frames_with_project_frame_should_keep_it():
     traceback = (
-        '  File "/app/myproject/views.py", line 42, in get\n'
-        "    queryset = self.get_queryset()\n"
+        '  File "/app/myproject/views.py", line 42, in get\n    queryset = self.get_queryset()\n'
     )
     result = _filter_project_frames(traceback)
     assert 'File "/app/myproject/views.py", line 42, in get' in result
@@ -29,17 +27,14 @@ def test_filter_project_frames_with_project_frame_should_keep_it():
 def test_filter_project_frames_with_site_packages_frame_should_strip_it():
     traceback = (
         '  File "/usr/local/lib/python3.11/site-packages/django/core/handlers/base.py",'
-        ' line 10, in get\n'
+        " line 10, in get\n"
         "    pass\n"
     )
     assert _filter_project_frames(traceback) == []
 
 
 def test_filter_project_frames_with_lib_python_frame_should_strip_it():
-    traceback = (
-        '  File "/usr/local/lib/python3.11/threading.py", line 10, in run\n'
-        "    pass\n"
-    )
+    traceback = '  File "/usr/local/lib/python3.11/threading.py", line 10, in run\n    pass\n'
     assert _filter_project_frames(traceback) == []
 
 
@@ -48,7 +43,7 @@ def test_filter_project_frames_with_mixed_frames_should_keep_only_project_frames
         '  File "/app/myproject/serializers.py", line 10, in to_representation\n'
         "    return super().to_representation(instance)\n"
         '  File "/usr/local/lib/python3.11/site-packages/rest_framework/serializers.py",'
-        ' line 500, in to_representation\n'
+        " line 500, in to_representation\n"
         "    pass\n"
         '  File "/app/myproject/helpers.py", line 5, in get_data\n'
         "    return data\n"
@@ -96,10 +91,7 @@ def test_parse_columns_by_table_with_repeated_column_should_deduplicate():
 
 
 def test_parse_columns_by_table_with_where_clause_should_ignore_filter_columns():
-    sql = (
-        'SELECT "myapp_user"."id" FROM "myapp_user" '
-        'WHERE "myapp_user"."status" = \'active\''
-    )
+    sql = 'SELECT "myapp_user"."id" FROM "myapp_user" WHERE "myapp_user"."status" = \'active\''
     result = _parse_columns_by_table(sql)
     assert result["myapp_user"] == ["id"]
 

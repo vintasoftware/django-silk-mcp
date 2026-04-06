@@ -125,9 +125,7 @@ def test_get_cprofile_hotspots_with_project_only_true_should_strip_site_packages
     tool, silk_request
 ):
     silk_request(path="/api/test/", pyprofile=SAMPLE_CPROFILE)
-    result = json.loads(
-        tool("get_cprofile_hotspots", request_path="/api/test/", project_only=True)
-    )
+    result = json.loads(tool("get_cprofile_hotspots", request_path="/api/test/", project_only=True))
     locations = [f["location"] for f in result["top_functions_by_cumtime"]]
     assert not any("site-packages" in loc for loc in locations)
     assert not any("{built-in" in loc for loc in locations)
@@ -165,9 +163,7 @@ def test_get_cprofile_hotspots_with_top_n_should_limit_results(tool, silk_reques
 
 
 @pytest.mark.django_db(databases=["default"])
-def test_get_cprofile_hotspots_with_request_id_should_use_pinned_request(
-    tool, silk_request
-):
+def test_get_cprofile_hotspots_with_request_id_should_use_pinned_request(tool, silk_request):
     req1 = silk_request(path="/api/test/", pyprofile=SAMPLE_CPROFILE)
     silk_request(path="/api/test/", pyprofile="")  # second request, no cprofile data
     result = json.loads(tool("get_cprofile_hotspots", request_id=str(req1.id)))
@@ -175,9 +171,7 @@ def test_get_cprofile_hotspots_with_request_id_should_use_pinned_request(
 
 
 @pytest.mark.django_db(databases=["default"])
-def test_get_cprofile_hotspots_with_malformed_lines_should_skip_them_gracefully(
-    tool, silk_request
-):
+def test_get_cprofile_hotspots_with_malformed_lines_should_skip_them_gracefully(tool, silk_request):
     silk_request(path="/api/test/", pyprofile=MALFORMED_CPROFILE)
     result = tool("get_cprofile_hotspots", request_path="/api/test/", project_only=False)
     assert "No functions found" in result

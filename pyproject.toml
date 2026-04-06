@@ -35,17 +35,3 @@ DJANGO_SETTINGS_MODULE = "tests.settings"
 pythonpath = ["."]
 addopts = "--reuse-db --cov=src/django_silk_mcp --cov-report=term-missing --cov-report=html"
 
-[tool.ruff]
-target-version = "py311"
-line-length = 100
-
-[tool.ruff.lint]
-select = [
-    "E",   # pycodestyle errors
-    "W",   # pycodestyle warnings
-    "F",   # pyflakes
-    "I",   # isort
-    "UP",  # pyupgrade
-    "DJ",  # flake8-django
-]
-

@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from model_bakery import baker
@@ -14,8 +14,10 @@ def mcp_server():
 @pytest.fixture(scope="session")
 def tool(mcp_server):
     """Return a callable that invokes a registered tool by name."""
+
     def _tool(name, **kwargs):
         return mcp_server._tool_manager._tools[name].fn(**kwargs)
+
     return _tool
 
 
@@ -26,8 +28,9 @@ def silk_request(db):
         kwargs.setdefault("method", "GET")
         kwargs.setdefault("time_taken", 500.0)
         kwargs.setdefault("num_sql_queries", 0)
-        kwargs.setdefault("start_time", datetime.now(tz=timezone.utc))
+        kwargs.setdefault("start_time", datetime.now(tz=UTC))
         return baker.make("silk.Request", **kwargs)
+
     return _make
 
 
@@ -37,6 +40,7 @@ def silk_query(db):
         kwargs.setdefault("query", "SELECT 1")
         kwargs.setdefault("time_taken", 10.0)
         return baker.make("silk.SQLQuery", request=request, **kwargs)
+
     return _make
 
 
@@ -48,6 +52,7 @@ def silk_profile(db):
         kwargs.setdefault("time_taken", 100.0)
         kwargs.setdefault("exception_raised", False)
         return baker.make("silk.Profile", request=request, **kwargs)
+
     return _make
 
 

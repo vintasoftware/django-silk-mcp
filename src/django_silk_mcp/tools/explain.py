@@ -24,9 +24,9 @@ def register(mcp: DjangoMCP) -> None:
         if not req:
             return f"No recorded requests matching '{request_path}'. Hit the endpoint first."
 
-        slow_qs = SilkSQLQuery.objects.filter(
-            request=req, time_taken__gte=threshold_ms
-        ).order_by("-time_taken")
+        slow_qs = SilkSQLQuery.objects.filter(request=req, time_taken__gte=threshold_ms).order_by(
+            "-time_taken"
+        )
         if not slow_qs:
             return f"No queries slower than {threshold_ms}ms for '{request_path}'."
 
