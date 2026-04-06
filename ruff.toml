@@ -10,3 +10,6 @@ select = [
     "UP",  # pyupgrade
     "DJ",  # flake8-django
 ]
+
+[lint.per-file-ignores]
+"tests/tools/conftest.py" = ["E501"]
