@@ -33,5 +33,5 @@ build-backend = "uv_build"
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "tests.settings"
 pythonpath = ["."]
-addopts = "--reuse-db --cov=django_silk_mcp --cov-report=term-missing --cov-report=html"
+addopts = "--reuse-db --cov=django_silk_mcp --cov-report=term-missing --cov-report=html --cov-report=xml"
 
