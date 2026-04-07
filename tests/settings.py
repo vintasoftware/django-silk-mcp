@@ -22,6 +22,8 @@ INSTALLED_APPS = [
     "django_silk_mcp",
 ]
 
+USE_TZ = True
+
 SILKY_PYTHON_PROFILER = False
 DJANGO_MCP_GET_SERVER_INSTRUCTIONS_TOOL = False
 
