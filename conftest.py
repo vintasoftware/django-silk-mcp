@@ -21,13 +21,14 @@ def _postgres_ready(host, port, user, password, dbname, timeout=30):
 
 def pytest_configure(config):  # noqa: ARG001
     """Start the test database container before any test collection or setup."""
-    subprocess.run(
-        ["docker", "compose", "up", "-d", "--wait"],
-        check=True,
-        capture_output=True,
-    )
     import os
 
+    if not os.environ.get("CI"):
+        subprocess.run(
+            ["docker", "compose", "up", "-d", "--wait"],
+            check=True,
+            capture_output=True,
+        )
     host = os.environ.get("POSTGRES_HOST", "localhost")
     port = int(os.environ.get("POSTGRES_PORT", "5433"))
     user = os.environ.get("POSTGRES_USER", "silk_mcp")
