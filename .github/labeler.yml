@@ -1,0 +1,14 @@
+feature:
+  - head-branch: ["^feature/"]
+
+bug:
+  - head-branch: ["^fix/", "^bugfix/", "^hotfix/"]
+
+docs:
+  - head-branch: ["^docs/"]
+
+breaking:
+  - head-branch: ["^breaking/"]
+
+enhancement:
+  - head-branch: ["^enhancement/", "^improve/", "^refactor/"]
