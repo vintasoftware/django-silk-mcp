@@ -7,7 +7,7 @@ _INSTRUCTIONS = (
     "REQUIRED FIRST STEP — NO EXCEPTIONS: Before calling any other tool from this server, "
     "you MUST read the `silk://guide` MCP resource using the ReadMcpResourceTool "
     "(NOT a silk-mcp tool — it is an MCP resource, accessed via ReadMcpResourceTool with "
-    "server=\"silk-mcp\" and uri=\"silk://guide\"). "
+    'server="silk-mcp" and uri="silk://guide"). '
     "Do not skip this step even if you believe you already have enough context. "
     "Calling any other silk-mcp tool before reading silk://guide is an error."
 )
