@@ -18,7 +18,7 @@ try:
 except ImportError:
     HAS_DRF = False
 
-_ANNOTATIONS = ToolAnnotations(readOnlyHint=True, destructiveHint=False)
+_ANNOTATIONS = ToolAnnotations(readOnlyHint=True, idempotentHint=False)
 
 
 def register(mcp: DjangoMCP) -> None:

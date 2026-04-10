@@ -6,7 +6,7 @@ from silk.models import SQLQuery as SilkSQLQuery
 
 from django_silk_mcp.helpers import _db_time_subquery, _to_mcp_result
 
-_ANNOTATIONS = ToolAnnotations(readOnlyHint=True, destructiveHint=False)
+_ANNOTATIONS = ToolAnnotations(readOnlyHint=True, idempotentHint=False)
 
 
 def register(mcp: DjangoMCP) -> None:

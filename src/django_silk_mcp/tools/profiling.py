@@ -4,7 +4,7 @@ from silk.models import Profile as SilkProfile
 
 from django_silk_mcp.helpers import _resolve_request, _to_mcp_result
 
-_ANNOTATIONS = ToolAnnotations(readOnlyHint=True, destructiveHint=False)
+_ANNOTATIONS = ToolAnnotations(readOnlyHint=True, idempotentHint=False)
 
 
 def register(mcp: DjangoMCP) -> None:
