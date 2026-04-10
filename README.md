@@ -1,5 +1,6 @@
 # django-silk-mcp
 
+[![CI](https://github.com/vintasoftware/django-silk-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/vintasoftware/django-silk-mcp/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/vintasoftware/django-silk-mcp/graph/badge.svg?token=V3HW9B6E9G)](https://codecov.io/gh/vintasoftware/django-silk-mcp)
 
 An [MCP](https://modelcontextprotocol.io/) server that exposes [django-silk](https://github.com/jazzband/django-silk) profiling data as tools for any MCP-compatible AI coding assistant. Enables query-level investigation and optimization directly from your conversation — N+1 detection, EXPLAIN ANALYZE, over-fetch analysis, and Python profiling without leaving your editor.
@@ -97,10 +98,3 @@ curl http://localhost:8000/api/your-endpoint/
 # "Find N+1 queries in /api/your-endpoint/"
 # "Run EXPLAIN on the slow queries for /api/your-endpoint/"
 ```
-
-## Links
-
-- [django-silk documentation](https://github.com/jazzband/django-silk)
-- [django-mcp-server documentation](https://github.com/gts360/django-mcp-server)
-- [MCP documentation](https://modelcontextprotocol.io/)
-- [MCP-compatible AI assistants](https://modelcontextprotocol.io/clients)
