@@ -46,25 +46,28 @@ urlpatterns = [
 ]
 ```
 
-This serves the MCP endpoint at `/silk/mcp`. Then configure your MCP client with the URL:
+This serves the MCP endpoint at `/silk/mcp`. The MCP server runs as part of your Django app — no separate process needed, **it shares the same port as your dev server**. Then configure your MCP client:
+
+**Claude Code:**
+
+```bash
+claude mcp add silk-mcp --transport http http://localhost:<port>/silk/mcp
+```
+
+**Cursor:** Go to **Settings → Toos & MCPs → New MCP Server** and add a new server with the following configuration:
+
 
 ```json
 {
   "mcpServers": {
-    "silk-profiler": {
+    "silk-mcp": {
       "url": "http://localhost:<port>/silk/mcp"
     }
   }
 }
 ```
 
-## AI assistant skill
-
-Install the skill to get guided workflows and tool reference in your AI assistant:
-
-```bash
-npx skills add vintasoftware/django-silk-mcp
-```
+> The same URL works with any MCP-compatible AI tool.
 
 ## Tools
 

@@ -14,7 +14,7 @@ _INSTRUCTIONS = (
 
 
 def create_server() -> DjangoMCP:
-    mcp = DjangoMCP(name="silk-profiler", stateless=True, instructions=_INSTRUCTIONS)
+    mcp = DjangoMCP(name="silk-mcp", stateless=True, instructions=_INSTRUCTIONS)
 
     # Imports are deferred because tool/resource modules import silk.models,
     # which requires django.setup() to have run first.
