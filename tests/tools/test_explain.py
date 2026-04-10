@@ -1,39 +1,37 @@
-import json
-
 import pytest
 
 
 @pytest.mark.django_db(databases=["default"])
-def test_explain_slow_queries_with_no_matching_request_should_return_not_found_message(tool):
-    result = tool("explain_slow_queries", request_path="/api/nonexistent/")
-    assert "No recorded requests matching" in result
+def test_explain_slow_queries_with_no_matching_request_should_raise_error(tool):
+    with pytest.raises(ValueError, match="No recorded requests matching"):
+        tool("explain_slow_queries", request_path="/api/nonexistent/")
 
 
 @pytest.mark.django_db(databases=["default"])
-def test_explain_slow_queries_with_no_slow_queries_should_return_no_slow_queries_message(
+def test_explain_slow_queries_with_no_slow_queries_should_raise_error(
     tool, silk_request, silk_query
 ):
     req = silk_request(path="/api/test/")
     silk_query(req, query="SELECT * FROM foo", time_taken=10.0)
-    result = tool("explain_slow_queries", request_path="/api/test/", threshold_ms=100.0)
-    assert "No queries slower than" in result
+    with pytest.raises(ValueError, match="No queries slower than"):
+        tool("explain_slow_queries", request_path="/api/test/", threshold_ms=100.0)
 
 
 @pytest.mark.django_db(databases=["default"])
-def test_explain_slow_queries_with_default_threshold_and_fast_query_should_return_no_slow_queries_message(  # noqa: E501
+def test_explain_slow_queries_with_default_threshold_and_fast_query_should_raise_error(
     tool, silk_request, silk_query
 ):
     req = silk_request(path="/api/test/")
     silk_query(req, query="SELECT * FROM foo", time_taken=10.0)
-    result = tool("explain_slow_queries", request_path="/api/test/")
-    assert "No queries slower than" in result
+    with pytest.raises(ValueError, match="No queries slower than"):
+        tool("explain_slow_queries", request_path="/api/test/")
 
 
 @pytest.mark.django_db(databases=["default"])
 def test_explain_slow_queries_with_non_select_query_should_skip_it(tool, silk_request, silk_query):
     req = silk_request(path="/api/test/")
     silk_query(req, query="UPDATE foo SET x = 1", time_taken=200.0)
-    result = json.loads(tool("explain_slow_queries", request_path="/api/test/", threshold_ms=100.0))
+    result = tool("explain_slow_queries", request_path="/api/test/", threshold_ms=100.0)
     assert len(result) == 1
     assert "Skipped" in result[0]["explain"]
 
@@ -44,7 +42,7 @@ def test_explain_slow_queries_with_select_query_should_return_explain_analyze_ke
 ):
     req = silk_request(path="/api/test/")
     silk_query(req, query="SELECT 1", time_taken=200.0)
-    result = json.loads(tool("explain_slow_queries", request_path="/api/test/", threshold_ms=100.0))
+    result = tool("explain_slow_queries", request_path="/api/test/", threshold_ms=100.0)
     assert len(result) == 1
     assert "explain_analyze" in result[0]
 
@@ -55,7 +53,7 @@ def test_explain_slow_queries_with_select_query_should_include_time_ms_and_sql_p
 ):
     req = silk_request(path="/api/test/")
     silk_query(req, query="SELECT 1", time_taken=200.0)
-    result = json.loads(tool("explain_slow_queries", request_path="/api/test/", threshold_ms=100.0))
+    result = tool("explain_slow_queries", request_path="/api/test/", threshold_ms=100.0)
     assert "time_ms" in result[0]
     assert "sql_preview" in result[0]
 
@@ -67,7 +65,7 @@ def test_explain_slow_queries_with_request_id_should_pin_to_specific_request(
     req1 = silk_request(path="/api/test/")
     silk_query(req1, query="SELECT 1", time_taken=200.0)
     silk_request(path="/api/test/")  # second request with no slow queries
-    result = json.loads(tool("explain_slow_queries", request_id=str(req1.id), threshold_ms=100.0))
+    result = tool("explain_slow_queries", request_id=str(req1.id), threshold_ms=100.0)
     assert len(result) == 1
 
 
@@ -79,7 +77,7 @@ def test_explain_slow_queries_with_multiple_slow_queries_should_return_all_order
     silk_query(req, query="SELECT 1", time_taken=100.0)
     silk_query(req, query="SELECT 2", time_taken=300.0)
     silk_query(req, query="SELECT 3", time_taken=200.0)
-    result = json.loads(tool("explain_slow_queries", request_path="/api/test/", threshold_ms=50.0))
+    result = tool("explain_slow_queries", request_path="/api/test/", threshold_ms=50.0)
     assert len(result) == 3
     assert result[0]["time_ms"] >= result[1]["time_ms"] >= result[2]["time_ms"]
 
@@ -90,9 +88,7 @@ def test_explain_slow_queries_on_postgres_with_select_query_should_return_valid_
 ):
     req = silk_request(path="/api/pg-explain/")
     silk_query(req, query="SELECT 1", time_taken=200.0)
-    result = json.loads(
-        tool("explain_slow_queries", request_path="/api/pg-explain/", threshold_ms=100.0)
-    )
+    result = tool("explain_slow_queries", request_path="/api/pg-explain/", threshold_ms=100.0)
     assert len(result) == 1
     plan = result[0]["explain_analyze"]
     assert "Error running EXPLAIN" not in plan
@@ -106,8 +102,8 @@ def test_explain_slow_queries_on_postgres_with_select_query_should_include_execu
 ):
     req = silk_request(path="/api/pg-explain-timing/")
     silk_query(req, query="SELECT 1", time_taken=200.0)
-    result = json.loads(
-        tool("explain_slow_queries", request_path="/api/pg-explain-timing/", threshold_ms=100.0)
+    result = tool(
+        "explain_slow_queries", request_path="/api/pg-explain-timing/", threshold_ms=100.0
     )
     plan = result[0]["explain_analyze"]
     assert "Execution Time:" in plan or "Planning Time:" in plan

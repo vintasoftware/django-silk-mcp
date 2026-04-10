@@ -1,13 +1,12 @@
-import json
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
 
 @pytest.mark.django_db(databases=["default"])
-def test_get_most_expensive_endpoints_with_no_data_should_return_no_requests_message(tool):
-    result = tool("get_most_expensive_endpoints")
-    assert "No requests recorded yet" in result
+def test_get_most_expensive_endpoints_with_no_data_should_raise_error(tool):
+    with pytest.raises(ValueError, match="No requests recorded yet"):
+        tool("get_most_expensive_endpoints")
 
 
 @pytest.mark.django_db(databases=["default"])
@@ -16,7 +15,7 @@ def test_get_most_expensive_endpoints_with_data_should_return_ranked_list(
 ):
     req = silk_request(path="/api/slow/", time_taken=1000.0)
     silk_query(req, time_taken=800.0)
-    result = json.loads(tool("get_most_expensive_endpoints"))
+    result = tool("get_most_expensive_endpoints")
     assert len(result) > 0
     paths = [r["path"] for r in result]
     assert "/api/slow/" in paths
@@ -28,7 +27,7 @@ def test_get_most_expensive_endpoints_with_data_should_include_expected_fields(
 ):
     req = silk_request(path="/api/fields/", time_taken=500.0)
     silk_query(req, time_taken=200.0)
-    result = json.loads(tool("get_most_expensive_endpoints"))
+    result = tool("get_most_expensive_endpoints")
     row = next(r for r in result if r["path"] == "/api/fields/")
     assert "path" in row
     assert "method" in row
@@ -47,7 +46,7 @@ def test_get_most_expensive_endpoints_with_multiple_endpoints_should_order_by_db
     silk_query(req_cheap, time_taken=50.0)
     req_expensive = silk_request(path="/api/expensive/", time_taken=1000.0)
     silk_query(req_expensive, time_taken=900.0)
-    result = json.loads(tool("get_most_expensive_endpoints"))
+    result = tool("get_most_expensive_endpoints")
     paths = [r["path"] for r in result]
     assert paths.index("/api/expensive/") < paths.index("/api/cheap/")
 
@@ -57,26 +56,23 @@ def test_get_most_expensive_endpoints_with_limit_should_respect_it(tool, silk_re
     for i in range(5):
         req = silk_request(path=f"/api/endpoint{i}/", time_taken=float(i * 100))
         silk_query(req, time_taken=float(i * 80))
-    result = json.loads(tool("get_most_expensive_endpoints", limit=3))
+    result = tool("get_most_expensive_endpoints", limit=3)
     assert len(result) <= 3
 
 
 @pytest.mark.django_db(databases=["default"])
-def test_get_slow_queries_with_no_slow_queries_should_return_not_found_message(
-    tool, silk_request, silk_query
-):
+def test_get_slow_queries_with_no_slow_queries_should_raise_error(tool, silk_request, silk_query):
     req = silk_request()
     silk_query(req, time_taken=10.0)
-    result = tool("get_slow_queries", threshold_ms=1000.0)
-    assert "No queries slower than" in result
-    assert "1000.0ms" in result
+    with pytest.raises(ValueError, match="No queries slower than"):
+        tool("get_slow_queries", threshold_ms=1000.0)
 
 
 @pytest.mark.django_db(databases=["default"])
 def test_get_slow_queries_with_slow_queries_should_return_list(tool, silk_request, silk_query):
     req = silk_request(path="/api/slow/")
     silk_query(req, query="SELECT * FROM foo", time_taken=500.0)
-    result = json.loads(tool("get_slow_queries", threshold_ms=100.0))
+    result = tool("get_slow_queries", threshold_ms=100.0)
     assert len(result) > 0
     assert result[0]["time_ms"] >= 100.0
     assert "sql" in result[0]
@@ -92,7 +88,7 @@ def test_get_slow_queries_with_multiple_queries_should_order_by_time_descending(
     req = silk_request(path="/api/slow/")
     silk_query(req, time_taken=200.0)
     silk_query(req, time_taken=800.0)
-    result = json.loads(tool("get_slow_queries", threshold_ms=100.0))
+    result = tool("get_slow_queries", threshold_ms=100.0)
     times = [r["time_ms"] for r in result]
     assert times == sorted(times, reverse=True)
 
@@ -102,34 +98,29 @@ def test_get_slow_queries_with_limit_should_respect_it(tool, silk_request, silk_
     req = silk_request(path="/api/slow/")
     for i in range(5):
         silk_query(req, time_taken=float(200 + i * 100))
-    result = json.loads(tool("get_slow_queries", threshold_ms=100.0, limit=3))
+    result = tool("get_slow_queries", threshold_ms=100.0, limit=3)
     assert len(result) <= 3
 
 
 @pytest.mark.django_db(databases=["default"])
-def test_get_slow_queries_with_default_threshold_should_filter_fast_queries(
-    tool, silk_request, silk_query
-):
+def test_get_slow_queries_with_default_threshold_should_raise_error(tool, silk_request, silk_query):
     req = silk_request()
     silk_query(req, time_taken=50.0)
-    result = tool("get_slow_queries")
-    assert "No queries slower than" in result
+    with pytest.raises(ValueError, match="No queries slower than"):
+        tool("get_slow_queries")
 
 
 @pytest.mark.django_db(databases=["default"])
-def test_get_slow_requests_with_no_slow_requests_should_return_not_found_message(
-    tool, silk_request
-):
+def test_get_slow_requests_with_no_slow_requests_should_raise_error(tool, silk_request):
     silk_request(time_taken=100.0)
-    result = tool("get_slow_requests", threshold_ms=1000.0)
-    assert "No requests slower than" in result
-    assert "1000.0ms" in result
+    with pytest.raises(ValueError, match="No requests slower than"):
+        tool("get_slow_requests", threshold_ms=1000.0)
 
 
 @pytest.mark.django_db(databases=["default"])
 def test_get_slow_requests_with_slow_requests_should_return_list(tool, silk_request):
     silk_request(path="/api/slow/", time_taken=2000.0)
-    result = json.loads(tool("get_slow_requests", threshold_ms=500.0))
+    result = tool("get_slow_requests", threshold_ms=500.0)
     assert len(result) > 0
     assert result[0]["path"] == "/api/slow/"
     assert result[0]["total_ms"] >= 500.0
@@ -147,7 +138,7 @@ def test_get_slow_requests_with_multiple_requests_should_order_by_total_time_des
 ):
     silk_request(path="/api/medium/", time_taken=600.0)
     silk_request(path="/api/very-slow/", time_taken=2000.0)
-    result = json.loads(tool("get_slow_requests", threshold_ms=500.0))
+    result = tool("get_slow_requests", threshold_ms=500.0)
     total_times = [r["total_ms"] for r in result]
     assert total_times == sorted(total_times, reverse=True)
 
@@ -156,22 +147,21 @@ def test_get_slow_requests_with_multiple_requests_should_order_by_total_time_des
 def test_get_slow_requests_with_limit_should_respect_it(tool, silk_request):
     for i in range(5):
         silk_request(path=f"/api/slow{i}/", time_taken=float(1000 + i * 100))
-    result = json.loads(tool("get_slow_requests", threshold_ms=500.0, limit=3))
+    result = tool("get_slow_requests", threshold_ms=500.0, limit=3)
     assert len(result) <= 3
 
 
 @pytest.mark.django_db(databases=["default"])
-def test_get_slow_requests_with_default_threshold_should_filter_fast_requests(tool, silk_request):
+def test_get_slow_requests_with_default_threshold_should_raise_error(tool, silk_request):
     silk_request(time_taken=100.0)
-    result = tool("get_slow_requests")
-    assert "No requests slower than" in result
+    with pytest.raises(ValueError, match="No requests slower than"):
+        tool("get_slow_requests")
 
 
 @pytest.mark.django_db(databases=["default"])
-def test_compare_requests_with_no_matching_path_should_return_not_found_message(tool):
-    result = tool("compare_requests", request_path="/api/nonexistent/")
-    assert "No recorded requests matching" in result
-    assert "/api/nonexistent/" in result
+def test_compare_requests_with_no_matching_path_should_raise_error(tool):
+    with pytest.raises(ValueError, match="No recorded requests matching"):
+        tool("compare_requests", request_path="/api/nonexistent/")
 
 
 @pytest.mark.django_db(databases=["default"])
@@ -179,7 +169,7 @@ def test_compare_requests_with_data_should_return_requests_newest_first(tool, si
     now = datetime.now(tz=UTC)
     silk_request(path="/api/orders/", time_taken=800.0, start_time=now - timedelta(seconds=10))
     silk_request(path="/api/orders/", time_taken=600.0, start_time=now)
-    result = json.loads(tool("compare_requests", request_path="/api/orders/"))
+    result = tool("compare_requests", request_path="/api/orders/")
     rows = result["requests_newest_first"]
     assert len(rows) == 2
     # Newest first: the request started at `now` should appear before the older one
@@ -189,7 +179,7 @@ def test_compare_requests_with_data_should_return_requests_newest_first(tool, si
 @pytest.mark.django_db(databases=["default"])
 def test_compare_requests_with_data_should_include_expected_fields(tool, silk_request):
     silk_request(path="/api/orders/", time_taken=600.0)
-    result = json.loads(tool("compare_requests", request_path="/api/orders/"))
+    result = tool("compare_requests", request_path="/api/orders/")
     assert "path" in result
     assert "requests_newest_first" in result
     assert "note" in result
@@ -207,7 +197,7 @@ def test_compare_requests_with_data_should_include_expected_fields(tool, silk_re
 @pytest.mark.django_db(databases=["default"])
 def test_compare_requests_with_partial_path_should_match_requests(tool, silk_request):
     silk_request(path="/api/orders/123/", time_taken=500.0)
-    result = json.loads(tool("compare_requests", request_path="/api/orders/"))
+    result = tool("compare_requests", request_path="/api/orders/")
     rows = result["requests_newest_first"]
     assert len(rows) == 1
 
@@ -221,7 +211,7 @@ def test_compare_requests_with_limit_should_respect_it(tool, silk_request):
             time_taken=500.0,
             start_time=now - timedelta(seconds=i * 10),
         )
-    result = json.loads(tool("compare_requests", request_path="/api/orders/", limit=3))
+    result = tool("compare_requests", request_path="/api/orders/", limit=3)
     rows = result["requests_newest_first"]
     assert len(rows) <= 3
 
@@ -234,7 +224,7 @@ def test_compare_requests_with_burst_requests_should_deduplicate(tool, silk_requ
     silk_request(
         path="/api/orders/", time_taken=200.0, start_time=now + timedelta(milliseconds=500)
     )
-    result = json.loads(tool("compare_requests", request_path="/api/orders/"))
+    result = tool("compare_requests", request_path="/api/orders/")
     rows = result["requests_newest_first"]
     assert len(rows) == 1
     assert rows[0]["total_ms"] == 1000.0
@@ -245,6 +235,6 @@ def test_compare_requests_with_well_separated_requests_should_keep_all(tool, sil
     now = datetime.now(tz=UTC)
     silk_request(path="/api/orders/", time_taken=500.0, start_time=now - timedelta(seconds=5))
     silk_request(path="/api/orders/", time_taken=700.0, start_time=now)
-    result = json.loads(tool("compare_requests", request_path="/api/orders/"))
+    result = tool("compare_requests", request_path="/api/orders/")
     rows = result["requests_newest_first"]
     assert len(rows) == 2

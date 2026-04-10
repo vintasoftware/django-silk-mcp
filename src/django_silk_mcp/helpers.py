@@ -1,3 +1,4 @@
+import json
 import re
 from collections import defaultdict
 
@@ -5,6 +6,15 @@ from django.db.models import FloatField, OuterRef, Subquery, Sum
 from django.urls import Resolver404, resolve
 from silk.models import Request as SilkRequest
 from silk.models import SQLQuery as SilkSQLQuery
+
+
+def _to_mcp_result(data: object) -> object:
+    """Round-trip through JSON to produce a value safe for MCP structuredContent.
+
+    Converts non-serializable types (Decimal, datetime, UUID) to strings via
+    json.dumps default=str, then parses back to a plain Python object.
+    """
+    return json.loads(json.dumps(data, default=str))
 
 
 def _get_latest_request(path: str) -> SilkRequest | None:

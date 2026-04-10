@@ -1,14 +1,15 @@
-import json
-
+from mcp.types import ToolAnnotations
 from mcp_server.djangomcp import DjangoMCP
 from silk.models import Profile as SilkProfile
 
-from django_silk_mcp.helpers import _resolve_request
+from django_silk_mcp.helpers import _resolve_request, _to_mcp_result
+
+_ANNOTATIONS = ToolAnnotations(readOnlyHint=True, destructiveHint=False)
 
 
 def register(mcp: DjangoMCP) -> None:
-    @mcp.tool()
-    def get_python_profiles(request_path: str = "", request_id: str = "") -> str:
+    @mcp.tool(title="Python Profile Block Timings", annotations=_ANNOTATIONS)
+    def get_python_profiles(request_path: str = "", request_id: str = "") -> object:
         """
         Show @silk_profile decorated function timings for the latest request.
         Requires endpoints or functions to be decorated with @silk_profile.
@@ -20,7 +21,9 @@ def register(mcp: DjangoMCP) -> None:
         """
         req = _resolve_request(request_path, request_id)
         if not req:
-            return f"No recorded requests matching '{request_path}'. Hit the endpoint first."
+            raise ValueError(
+                f"No recorded requests matching '{request_path}'. Hit the endpoint first."
+            )
 
         profiles = (
             SilkProfile.objects.filter(request=req)
@@ -28,7 +31,7 @@ def register(mcp: DjangoMCP) -> None:
             .order_by("-time_taken")
         )
         if not profiles:
-            return (
+            raise ValueError(
                 f"No @silk_profile blocks recorded for '{request_path}'. "
                 "Add @silk_profile to the functions you want to profile, then re-hit the endpoint."
             )
@@ -51,7 +54,7 @@ def register(mcp: DjangoMCP) -> None:
                 }
             )
 
-        return json.dumps(
+        return _to_mcp_result(
             {
                 "path": req.path,
                 "profile_blocks": rows,
@@ -59,18 +62,16 @@ def register(mcp: DjangoMCP) -> None:
                     "Blocks with high python_ms and low db_ms are pure-Python bottlenecks "
                     "— query optimisation won't help there."
                 ),
-            },
-            indent=2,
-            default=str,
+            }
         )
 
-    @mcp.tool()
+    @mcp.tool(title="cProfile Function Hotspots", annotations=_ANNOTATIONS)
     def get_cprofile_hotspots(
         request_path: str = "",
         request_id: str = "",
         top_n: int = 20,
         project_only: bool = True,
-    ) -> str:
+    ) -> object:
         """
         Parse cProfile data stored on the latest request and rank Python functions by
         cumulative time (cumtime). Requires SILKY_PYTHON_PROFILER=True in settings.
@@ -86,10 +87,12 @@ def register(mcp: DjangoMCP) -> None:
         """
         req = _resolve_request(request_path, request_id)
         if not req:
-            return f"No recorded requests matching '{request_path}'. Hit the endpoint first."
+            raise ValueError(
+                f"No recorded requests matching '{request_path}'. Hit the endpoint first."
+            )
 
         if not req.pyprofile:
-            return (
+            raise ValueError(
                 f"No cProfile data for '{request_path}'. "
                 "Set SILKY_PYTHON_PROFILER=True in settings and re-hit the endpoint."
             )
@@ -132,9 +135,11 @@ def register(mcp: DjangoMCP) -> None:
             filter_note = (
                 " (try project_only=False to include stdlib/packages)" if project_only else ""
             )
-            return f"No functions found in cProfile data for '{request_path}'{filter_note}."
+            raise ValueError(
+                f"No functions found in cProfile data for '{request_path}'{filter_note}."
+            )
 
-        return json.dumps(
+        return _to_mcp_result(
             {
                 "path": req.path,
                 "top_functions_by_cumtime": rows,
@@ -142,7 +147,5 @@ def register(mcp: DjangoMCP) -> None:
                     "cumtime_s = total time in this function including all callees. "
                     "High cumtime with low tottime means the cost is in sub-calls."
                 ),
-            },
-            indent=2,
-            default=str,
+            }
         )

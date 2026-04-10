@@ -1,23 +1,19 @@
-import json
-
 import pytest
 
 from tests.tools.conftest import MALFORMED_CPROFILE, SAMPLE_CPROFILE, STDLIB_ONLY_CPROFILE
 
 
 @pytest.mark.django_db(databases=["default"])
-def test_get_python_profiles_with_no_matching_request_should_return_not_found_message(tool):
-    result = tool("get_python_profiles", request_path="/api/nonexistent/")
-    assert "No recorded requests matching" in result
+def test_get_python_profiles_with_no_matching_request_should_raise_error(tool):
+    with pytest.raises(ValueError, match="No recorded requests matching"):
+        tool("get_python_profiles", request_path="/api/nonexistent/")
 
 
 @pytest.mark.django_db(databases=["default"])
-def test_get_python_profiles_with_no_profile_data_should_return_no_silk_profile_message(
-    tool, silk_request
-):
+def test_get_python_profiles_with_no_profile_data_should_raise_error(tool, silk_request):
     silk_request(path="/api/test/")
-    result = tool("get_python_profiles", request_path="/api/test/")
-    assert "No @silk_profile blocks recorded" in result
+    with pytest.raises(ValueError, match="No @silk_profile blocks recorded"):
+        tool("get_python_profiles", request_path="/api/test/")
 
 
 @pytest.mark.django_db(databases=["default"])
@@ -26,7 +22,7 @@ def test_get_python_profiles_with_profile_data_should_return_profile_blocks(
 ):
     req = silk_request(path="/api/test/")
     silk_profile(req, name="my_func", time_taken=200.0, exception_raised=False)
-    result = json.loads(tool("get_python_profiles", request_path="/api/test/"))
+    result = tool("get_python_profiles", request_path="/api/test/")
     block = result["profile_blocks"][0]
     assert block["name"] == "my_func"
     assert block["time_ms"] == 200.0
@@ -46,7 +42,7 @@ def test_get_python_profiles_with_attached_queries_should_compute_db_ms_and_num_
     q2 = silk_query(req, time_taken=20.0)
     profile = silk_profile(req, name="my_func", time_taken=100.0)
     profile.queries.set([q1, q2])
-    result = json.loads(tool("get_python_profiles", request_path="/api/test/"))
+    result = tool("get_python_profiles", request_path="/api/test/")
     block = result["profile_blocks"][0]
     assert block["db_ms"] == 50.0
     assert block["num_queries"] == 2
@@ -60,7 +56,7 @@ def test_get_python_profiles_with_multiple_profiles_should_return_sorted_by_time
     req = silk_request(path="/api/test/")
     silk_profile(req, name="slow_func", time_taken=300.0)
     silk_profile(req, name="fast_func", time_taken=100.0)
-    result = json.loads(tool("get_python_profiles", request_path="/api/test/"))
+    result = tool("get_python_profiles", request_path="/api/test/")
     times = [b["time_ms"] for b in result["profile_blocks"]]
     assert times == sorted(times, reverse=True)
 
@@ -72,23 +68,21 @@ def test_get_python_profiles_with_request_id_should_use_pinned_request(
     req1 = silk_request(path="/api/test/")
     silk_request(path="/api/test/")
     silk_profile(req1, name="func_on_req1")
-    result = json.loads(tool("get_python_profiles", request_id=str(req1.id)))
+    result = tool("get_python_profiles", request_id=str(req1.id))
     assert result["profile_blocks"][0]["name"] == "func_on_req1"
 
 
 @pytest.mark.django_db(databases=["default"])
-def test_get_cprofile_hotspots_with_no_matching_request_should_return_not_found_message(tool):
-    result = tool("get_cprofile_hotspots", request_path="/api/nonexistent/")
-    assert "No recorded requests matching" in result
+def test_get_cprofile_hotspots_with_no_matching_request_should_raise_error(tool):
+    with pytest.raises(ValueError, match="No recorded requests matching"):
+        tool("get_cprofile_hotspots", request_path="/api/nonexistent/")
 
 
 @pytest.mark.django_db(databases=["default"])
-def test_get_cprofile_hotspots_with_no_pyprofile_should_return_no_cprofile_message(
-    tool, silk_request
-):
+def test_get_cprofile_hotspots_with_no_pyprofile_should_raise_error(tool, silk_request):
     silk_request(path="/api/test/", pyprofile="")
-    result = tool("get_cprofile_hotspots", request_path="/api/test/")
-    assert "No cProfile data" in result
+    with pytest.raises(ValueError, match="No cProfile data"):
+        tool("get_cprofile_hotspots", request_path="/api/test/")
 
 
 @pytest.mark.django_db(databases=["default"])
@@ -96,9 +90,7 @@ def test_get_cprofile_hotspots_with_pyprofile_data_should_return_all_expected_fi
     tool, silk_request
 ):
     silk_request(path="/api/test/", pyprofile=SAMPLE_CPROFILE)
-    result = json.loads(
-        tool("get_cprofile_hotspots", request_path="/api/test/", project_only=False)
-    )
+    result = tool("get_cprofile_hotspots", request_path="/api/test/", project_only=False)
     assert len(result["top_functions_by_cumtime"]) > 0
     entry = result["top_functions_by_cumtime"][0]
     assert "location" in entry
@@ -113,9 +105,7 @@ def test_get_cprofile_hotspots_with_pyprofile_data_should_sort_by_cumtime_descen
     tool, silk_request
 ):
     silk_request(path="/api/test/", pyprofile=SAMPLE_CPROFILE)
-    result = json.loads(
-        tool("get_cprofile_hotspots", request_path="/api/test/", project_only=False)
-    )
+    result = tool("get_cprofile_hotspots", request_path="/api/test/", project_only=False)
     cumtimes = [f["cumtime_s"] for f in result["top_functions_by_cumtime"]]
     assert cumtimes == sorted(cumtimes, reverse=True)
 
@@ -125,7 +115,7 @@ def test_get_cprofile_hotspots_with_project_only_true_should_strip_site_packages
     tool, silk_request
 ):
     silk_request(path="/api/test/", pyprofile=SAMPLE_CPROFILE)
-    result = json.loads(tool("get_cprofile_hotspots", request_path="/api/test/", project_only=True))
+    result = tool("get_cprofile_hotspots", request_path="/api/test/", project_only=True)
     locations = [f["location"] for f in result["top_functions_by_cumtime"]]
     assert not any("site-packages" in loc for loc in locations)
     assert not any("{built-in" in loc for loc in locations)
@@ -136,29 +126,24 @@ def test_get_cprofile_hotspots_with_project_only_false_should_include_all_frames
     tool, silk_request
 ):
     silk_request(path="/api/test/", pyprofile=SAMPLE_CPROFILE)
-    result = json.loads(
-        tool("get_cprofile_hotspots", request_path="/api/test/", project_only=False)
-    )
+    result = tool("get_cprofile_hotspots", request_path="/api/test/", project_only=False)
     locations = [f["location"] for f in result["top_functions_by_cumtime"]]
     assert any("site-packages" in loc or "{built-in" in loc for loc in locations)
 
 
 @pytest.mark.django_db(databases=["default"])
-def test_get_cprofile_hotspots_with_project_only_true_and_no_project_frames_should_return_no_functions_message(  # noqa: E501
+def test_get_cprofile_hotspots_with_project_only_true_and_no_project_frames_should_raise_error(
     tool, silk_request
 ):
     silk_request(path="/api/test/", pyprofile=STDLIB_ONLY_CPROFILE)
-    result = tool("get_cprofile_hotspots", request_path="/api/test/", project_only=True)
-    assert "No functions found" in result
-    assert "project_only=False" in result
+    with pytest.raises(ValueError, match="No functions found"):
+        tool("get_cprofile_hotspots", request_path="/api/test/", project_only=True)
 
 
 @pytest.mark.django_db(databases=["default"])
 def test_get_cprofile_hotspots_with_top_n_should_limit_results(tool, silk_request):
     silk_request(path="/api/test/", pyprofile=SAMPLE_CPROFILE)
-    result = json.loads(
-        tool("get_cprofile_hotspots", request_path="/api/test/", top_n=1, project_only=False)
-    )
+    result = tool("get_cprofile_hotspots", request_path="/api/test/", top_n=1, project_only=False)
     assert len(result["top_functions_by_cumtime"]) == 1
 
 
@@ -166,12 +151,12 @@ def test_get_cprofile_hotspots_with_top_n_should_limit_results(tool, silk_reques
 def test_get_cprofile_hotspots_with_request_id_should_use_pinned_request(tool, silk_request):
     req1 = silk_request(path="/api/test/", pyprofile=SAMPLE_CPROFILE)
     silk_request(path="/api/test/", pyprofile="")  # second request, no cprofile data
-    result = json.loads(tool("get_cprofile_hotspots", request_id=str(req1.id)))
+    result = tool("get_cprofile_hotspots", request_id=str(req1.id))
     assert len(result["top_functions_by_cumtime"]) > 0
 
 
 @pytest.mark.django_db(databases=["default"])
-def test_get_cprofile_hotspots_with_malformed_lines_should_skip_them_gracefully(tool, silk_request):
+def test_get_cprofile_hotspots_with_malformed_lines_should_raise_error(tool, silk_request):
     silk_request(path="/api/test/", pyprofile=MALFORMED_CPROFILE)
-    result = tool("get_cprofile_hotspots", request_path="/api/test/", project_only=False)
-    assert "No functions found" in result
+    with pytest.raises(ValueError, match="No functions found"):
+        tool("get_cprofile_hotspots", request_path="/api/test/", project_only=False)

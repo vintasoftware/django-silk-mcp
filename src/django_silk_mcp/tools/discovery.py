@@ -1,16 +1,17 @@
-import json
-
 from django.db.models import Avg, Count, F
+from mcp.types import ToolAnnotations
 from mcp_server.djangomcp import DjangoMCP
 from silk.models import Request as SilkRequest
 from silk.models import SQLQuery as SilkSQLQuery
 
-from django_silk_mcp.helpers import _db_time_subquery
+from django_silk_mcp.helpers import _db_time_subquery, _to_mcp_result
+
+_ANNOTATIONS = ToolAnnotations(readOnlyHint=True, destructiveHint=False)
 
 
 def register(mcp: DjangoMCP) -> None:
-    @mcp.tool()
-    def get_most_expensive_endpoints(limit: int = 10) -> str:
+    @mcp.tool(title="Slowest Endpoints by DB Time", annotations=_ANNOTATIONS)
+    def get_most_expensive_endpoints(limit: int = 10) -> object:
         """
         Rank all recorded endpoints by average DB time.
         Use this first to decide which endpoint to investigate.
@@ -27,7 +28,9 @@ def register(mcp: DjangoMCP) -> None:
             .order_by(F("avg_db_ms").desc(nulls_last=True))[:limit]
         )
         if not qs:
-            return "No requests recorded yet. Hit some endpoints through the dev server first."
+            raise ValueError(
+                "No requests recorded yet. Hit some endpoints through the dev server first."
+            )
 
         rows = [
             {
@@ -41,10 +44,10 @@ def register(mcp: DjangoMCP) -> None:
             }
             for r in qs
         ]
-        return json.dumps(rows, indent=2, default=str)
+        return _to_mcp_result(rows)
 
-    @mcp.tool()
-    def get_slow_queries(threshold_ms: float = 100.0, limit: int = 20) -> str:
+    @mcp.tool(title="Slowest SQL Queries", annotations=_ANNOTATIONS)
+    def get_slow_queries(threshold_ms: float = 100.0, limit: int = 20) -> object:
         """Return the slowest individual SQL queries across all recorded requests."""
         qs = (
             SilkSQLQuery.objects.filter(time_taken__gte=threshold_ms)
@@ -52,7 +55,7 @@ def register(mcp: DjangoMCP) -> None:
             .order_by("-time_taken")[:limit]
         )
         if not qs:
-            return f"No queries slower than {threshold_ms}ms found."
+            raise ValueError(f"No queries slower than {threshold_ms}ms found.")
 
         rows = [
             {
@@ -64,10 +67,10 @@ def register(mcp: DjangoMCP) -> None:
             }
             for q in qs
         ]
-        return json.dumps(rows, indent=2, default=str)
+        return _to_mcp_result(rows)
 
-    @mcp.tool()
-    def get_slow_requests(threshold_ms: float = 500.0, limit: int = 20) -> str:
+    @mcp.tool(title="Slowest HTTP Requests", annotations=_ANNOTATIONS)
+    def get_slow_requests(threshold_ms: float = 500.0, limit: int = 20) -> object:
         """Return HTTP requests with total time above threshold_ms, worst first."""
         qs = (
             SilkRequest.objects.filter(time_taken__gte=threshold_ms)
@@ -75,7 +78,7 @@ def register(mcp: DjangoMCP) -> None:
             .order_by("-time_taken")[:limit]
         )
         if not qs:
-            return f"No requests slower than {threshold_ms}ms found."
+            raise ValueError(f"No requests slower than {threshold_ms}ms found.")
 
         rows = [
             {
@@ -90,10 +93,10 @@ def register(mcp: DjangoMCP) -> None:
             }
             for r in qs
         ]
-        return json.dumps(rows, indent=2, default=str)
+        return _to_mcp_result(rows)
 
-    @mcp.tool()
-    def compare_requests(request_path: str, limit: int = 5) -> str:
+    @mcp.tool(title="Compare Requests Before/After", annotations=_ANNOTATIONS)
+    def compare_requests(request_path: str, limit: int = 5) -> object:
         """
         Show the last N *distinct* requests to request_path with timing and query counts.
         Use this after applying an optimization to confirm it actually improved performance.
@@ -109,7 +112,7 @@ def register(mcp: DjangoMCP) -> None:
             .order_by("-start_time")[: limit * 6]
         )
         if not candidates:
-            return f"No recorded requests matching '{request_path}'."
+            raise ValueError(f"No recorded requests matching '{request_path}'.")
 
         # Deduplicate: walk newest-first and skip any request whose start_time falls
         # within 2 seconds of an already-kept request (keeping the slowest in the burst).
@@ -140,7 +143,7 @@ def register(mcp: DjangoMCP) -> None:
             }
             for r in kept
         ]
-        return json.dumps(
+        return _to_mcp_result(
             {
                 "path": request_path,
                 "requests_newest_first": rows,
@@ -150,7 +153,5 @@ def register(mcp: DjangoMCP) -> None:
                     "follow-up hit for an optimized request."
                 ),
                 "tip": "Hit the endpoint again after your fix, then re-run this tool to compare.",
-            },
-            indent=2,
-            default=str,
+            }
         )

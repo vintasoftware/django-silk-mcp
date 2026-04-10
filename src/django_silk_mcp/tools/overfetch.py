@@ -1,6 +1,6 @@
-import json
 from collections import defaultdict
 
+from mcp.types import ToolAnnotations
 from mcp_server.djangomcp import DjangoMCP
 from silk.models import SQLQuery as SilkSQLQuery
 
@@ -8,6 +8,7 @@ from django_silk_mcp.helpers import (
     _get_serializer_fields,
     _parse_columns_by_table,
     _resolve_request,
+    _to_mcp_result,
 )
 
 try:
@@ -17,10 +18,12 @@ try:
 except ImportError:
     HAS_DRF = False
 
+_ANNOTATIONS = ToolAnnotations(readOnlyHint=True, destructiveHint=False)
+
 
 def register(mcp: DjangoMCP) -> None:
-    @mcp.tool()
-    def get_overfetched_fields(request_path: str = "", request_id: str = "") -> str:
+    @mcp.tool(title="Overfetched SQL Columns vs Serializer Fields", annotations=_ANNOTATIONS)
+    def get_overfetched_fields(request_path: str = "", request_id: str = "") -> object:
         """
         Compare columns fetched by SQL against fields exposed by the serializer.
         Identifies candidates for .only() to avoid loading unused columns.
@@ -33,7 +36,9 @@ def register(mcp: DjangoMCP) -> None:
         """
         req = _resolve_request(request_path, request_id)
         if not req:
-            return f"No recorded requests matching '{request_path}'. Hit the endpoint first."
+            raise ValueError(
+                f"No recorded requests matching '{request_path}'. Hit the endpoint first."
+            )
 
         queries = SilkSQLQuery.objects.filter(request=req)
         all_fetched: dict[str, list[str]] = defaultdict(list)
@@ -60,7 +65,7 @@ def register(mcp: DjangoMCP) -> None:
             )
         )
 
-        return json.dumps(
+        return _to_mcp_result(
             {
                 "path": req.path,
                 "sql_columns_by_table": {t: sorted(c) for t, c in all_fetched.items()},
@@ -70,7 +75,5 @@ def register(mcp: DjangoMCP) -> None:
                     "are candidates for .only(). Verify no signal/permission/method accesses "
                     "them before applying — deferred field access causes an extra query per row."
                 ),
-            },
-            indent=2,
-            default=str,
+            }
         )

@@ -1,6 +1,6 @@
-import json
 from collections import defaultdict
 
+from mcp.types import ToolAnnotations
 from mcp_server.djangomcp import DjangoMCP
 from silk.models import SQLQuery as SilkSQLQuery
 
@@ -9,12 +9,15 @@ from django_silk_mcp.helpers import (
     _normalize_query,
     _req_db_ms,
     _resolve_request,
+    _to_mcp_result,
 )
+
+_ANNOTATIONS = ToolAnnotations(readOnlyHint=True, destructiveHint=False)
 
 
 def register(mcp: DjangoMCP) -> None:
-    @mcp.tool()
-    def get_request_time_breakdown(request_path: str = "", request_id: str = "") -> str:
+    @mcp.tool(title="Request Time Breakdown (DB vs Python)", annotations=_ANNOTATIONS)
+    def get_request_time_breakdown(request_path: str = "", request_id: str = "") -> object:
         """
         Break down the latest request to request_path into DB time vs Python time.
         Determines whether query optimization will have high impact before diving deeper.
@@ -24,7 +27,9 @@ def register(mcp: DjangoMCP) -> None:
         """
         req = _resolve_request(request_path, request_id)
         if not req:
-            return f"No recorded requests matching '{request_path}'. Hit the endpoint first."
+            raise ValueError(
+                f"No recorded requests matching '{request_path}'. Hit the endpoint first."
+            )
 
         total = float(req.time_taken or 0)
         db = _req_db_ms(req)
@@ -32,7 +37,7 @@ def register(mcp: DjangoMCP) -> None:
         db_pct = round((db / total * 100) if total else 0, 1)
         python_pct = round((python / total * 100) if total else 0, 1)
 
-        return json.dumps(
+        return _to_mcp_result(
             {
                 "path": req.path,
                 "method": req.method,
@@ -47,13 +52,11 @@ def register(mcp: DjangoMCP) -> None:
                     if db_pct >= 60
                     else "Python-bound — query optimization may have limited impact"
                 ),
-            },
-            indent=2,
-            default=str,
+            }
         )
 
-    @mcp.tool()
-    def get_duplicate_queries(request_path: str = "", request_id: str = "") -> str:
+    @mcp.tool(title="Duplicate Queries (N+1 Detection)", annotations=_ANNOTATIONS)
+    def get_duplicate_queries(request_path: str = "", request_id: str = "") -> object:
         """
         Detect N+1 patterns for the latest request to request_path.
         Groups structurally identical queries (same template, different params).
@@ -63,7 +66,9 @@ def register(mcp: DjangoMCP) -> None:
         """
         req = _resolve_request(request_path, request_id)
         if not req:
-            return f"No recorded requests matching '{request_path}'. Hit the endpoint first."
+            raise ValueError(
+                f"No recorded requests matching '{request_path}'. Hit the endpoint first."
+            )
 
         queries = SilkSQLQuery.objects.filter(request=req)
         groups: dict[str, list] = defaultdict(list)
@@ -74,7 +79,9 @@ def register(mcp: DjangoMCP) -> None:
 
         duplicates = {k: v for k, v in groups.items() if len(v) > 1}
         if not duplicates:
-            return f"No duplicate queries detected for '{request_path}'. No N+1 pattern found."
+            raise ValueError(
+                f"No duplicate queries detected for '{request_path}'. No N+1 pattern found."
+            )
 
         result = sorted(
             [
@@ -88,12 +95,12 @@ def register(mcp: DjangoMCP) -> None:
             ],
             key=lambda x: -x["occurrences"],
         )
-        return json.dumps(result, indent=2, default=str)
+        return _to_mcp_result(result)
 
-    @mcp.tool()
+    @mcp.tool(title="All SQL Queries for a Request", annotations=_ANNOTATIONS)
     def get_request_queries(
         request_path: str = "", request_id: str = "", summary_only: bool = False
-    ) -> str:
+    ) -> object:
         """
         Return all SQL queries fired during the latest request to request_path.
         Use summary_only=True to get just timing and a truncated SQL preview per query,
@@ -104,7 +111,9 @@ def register(mcp: DjangoMCP) -> None:
         """
         req = _resolve_request(request_path, request_id)
         if not req:
-            return f"No recorded requests matching '{request_path}'. Hit the endpoint first."
+            raise ValueError(
+                f"No recorded requests matching '{request_path}'. Hit the endpoint first."
+            )
 
         queries = SilkSQLQuery.objects.filter(request=req).order_by("start_time")
         if summary_only:
@@ -120,7 +129,7 @@ def register(mcp: DjangoMCP) -> None:
                 {"time_ms": round(float(q.time_taken), 2), "sql": q.query} for q in queries
             ]
 
-        return json.dumps(
+        return _to_mcp_result(
             {
                 "path": req.path,
                 "method": req.method,
@@ -128,15 +137,13 @@ def register(mcp: DjangoMCP) -> None:
                 "db_ms": round(_req_db_ms(req), 2),
                 "num_queries": req.num_sql_queries,
                 "queries": query_list,
-            },
-            indent=2,
-            default=str,
+            }
         )
 
-    @mcp.tool()
+    @mcp.tool(title="Query Source Code Locations", annotations=_ANNOTATIONS)
     def get_query_sources(
         request_path: str = "", request_id: str = "", table_filter: str = ""
-    ) -> str:
+    ) -> object:
         """
         Show which project code lines triggered each SQL query for the latest request.
         Strips Django/library internals — shows only your code's stack frames.
@@ -152,7 +159,9 @@ def register(mcp: DjangoMCP) -> None:
         """
         req = _resolve_request(request_path, request_id)
         if not req:
-            return f"No recorded requests matching '{request_path}'. Hit the endpoint first."
+            raise ValueError(
+                f"No recorded requests matching '{request_path}'. Hit the endpoint first."
+            )
 
         queries = SilkSQLQuery.objects.filter(request=req).order_by("start_time")
         rows = []
@@ -168,4 +177,4 @@ def register(mcp: DjangoMCP) -> None:
                     or ["(no project frames — triggered by Django internals)"],
                 }
             )
-        return json.dumps(rows, indent=2, default=str)
+        return _to_mcp_result(rows)

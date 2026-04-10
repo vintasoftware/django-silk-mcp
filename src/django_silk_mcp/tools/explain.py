@@ -1,17 +1,18 @@
-import json
-
 from django.db import connection
+from mcp.types import ToolAnnotations
 from mcp_server.djangomcp import DjangoMCP
 from silk.models import SQLQuery as SilkSQLQuery
 
-from django_silk_mcp.helpers import _requote_sql_for_explain, _resolve_request
+from django_silk_mcp.helpers import _requote_sql_for_explain, _resolve_request, _to_mcp_result
+
+_ANNOTATIONS = ToolAnnotations(readOnlyHint=True, destructiveHint=False)
 
 
 def register(mcp: DjangoMCP) -> None:
-    @mcp.tool()
+    @mcp.tool(title="EXPLAIN ANALYZE Slow Queries", annotations=_ANNOTATIONS)
     def explain_slow_queries(
         request_path: str = "", request_id: str = "", threshold_ms: float = 50.0
-    ) -> str:
+    ) -> object:
         """
         Run EXPLAIN (ANALYZE, BUFFERS) on queries slower than threshold_ms for request_path.
         Reveals missing indexes, sequential scans, and bad join strategies.
@@ -22,13 +23,15 @@ def register(mcp: DjangoMCP) -> None:
         """
         req = _resolve_request(request_path, request_id)
         if not req:
-            return f"No recorded requests matching '{request_path}'. Hit the endpoint first."
+            raise ValueError(
+                f"No recorded requests matching '{request_path}'. Hit the endpoint first."
+            )
 
         slow_qs = SilkSQLQuery.objects.filter(request=req, time_taken__gte=threshold_ms).order_by(
             "-time_taken"
         )
         if not slow_qs:
-            return f"No queries slower than {threshold_ms}ms for '{request_path}'."
+            raise ValueError(f"No queries slower than {threshold_ms}ms for '{request_path}'.")
 
         results = []
         with connection.cursor() as cursor:
@@ -56,4 +59,4 @@ def register(mcp: DjangoMCP) -> None:
                         "explain_analyze": plan,
                     }
                 )
-        return json.dumps(results, indent=2, default=str)
+        return _to_mcp_result(results)
