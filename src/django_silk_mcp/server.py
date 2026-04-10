@@ -6,7 +6,6 @@ def create_server() -> DjangoMCP:
 
     # Imports are deferred because tool/resource modules import silk.models,
     # which requires django.setup() to have run first.
-    from django_silk_mcp import resources
     from django_silk_mcp.tools import analysis, discovery, explain, overfetch, profiling, prompts
 
     discovery.register(mcp)
@@ -15,6 +14,5 @@ def create_server() -> DjangoMCP:
     overfetch.register(mcp)
     profiling.register(mcp)
     prompts.register(mcp)
-    resources.register(mcp)
 
     return mcp
