@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 
 import pytest
+from asgiref.sync import async_to_sync
 from model_bakery import baker
 
 from django_silk_mcp.server import create_server
@@ -16,7 +17,7 @@ def tool(mcp_server):
     """Return a callable that invokes a registered tool by name."""
 
     def _tool(name, **kwargs):
-        return mcp_server._tool_manager._tools[name].fn(**kwargs)
+        return async_to_sync(mcp_server._tool_manager._tools[name].fn)(**kwargs)
 
     return _tool
 
