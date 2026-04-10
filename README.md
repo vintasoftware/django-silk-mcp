@@ -26,7 +26,6 @@ uv add django-silk-mcp
 ```python
 INSTALLED_APPS = [
     ...
-    "rest_framework",
     "silk",
     "django_silk_mcp",
 ]
@@ -43,7 +42,7 @@ Add to your root `urls.py`:
 urlpatterns = [
     ...
     path("silk/", include("silk.urls", namespace="silk")),
-    path("silk/", include("django_silk_mcp.urls")),
+    path("silk/mcp", include("django_silk_mcp.urls")),
 ]
 ```
 

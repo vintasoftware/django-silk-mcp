@@ -8,7 +8,7 @@ _mcp = create_server()
 
 urlpatterns = [
     re_path(
-        r"^mcp/?$",
+        r"^/?$",
         MCPServerStreamableHttpView.as_view(
             mcp_server=_mcp,
             authentication_classes=[],
