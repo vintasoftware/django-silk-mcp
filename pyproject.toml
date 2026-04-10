@@ -8,6 +8,13 @@ authors = [
     { name = "Hernany Costa", email = "hernanytec777@gmail.com" }
 ]
 requires-python = ">=3.11"
+classifiers = [
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Framework :: Django",
+    "Framework :: Django :: 4.2",
+    "Framework :: Django :: 5.2",
+]
 dependencies = [
     "django>=4.2",
     "django-silk>=5.0",

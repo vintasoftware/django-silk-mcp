@@ -2,15 +2,11 @@
 
 [![CI](https://github.com/vintasoftware/django-silk-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/vintasoftware/django-silk-mcp/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/vintasoftware/django-silk-mcp/graph/badge.svg?token=V3HW9B6E9G)](https://codecov.io/gh/vintasoftware/django-silk-mcp)
+[![PyPI - Python Version](https://img.shields.io/pypi/pyversions/django-silk-mcp)](https://pypi.org/project/django-silk-mcp/)
+[![PyPI - Django Versions](https://img.shields.io/pypi/djversions/django-silk-mcp)](https://pypi.org/project/django-silk-mcp/)
 
 An [MCP](https://modelcontextprotocol.io/) server that exposes [django-silk](https://github.com/jazzband/django-silk) profiling data as tools for any MCP-compatible AI coding assistant. Enables query-level investigation and optimization directly from your conversation — N+1 detection, EXPLAIN ANALYZE, over-fetch analysis, and Python profiling without leaving your editor.
 
-## Requirements
-
-- Python 3.11+
-- Django 4.2+
-- [django-silk](https://github.com/jazzband/django-silk) 5.0+ installed and active
-- PostgreSQL (for `explain_slow_queries`)
 
 ## Installation
 
