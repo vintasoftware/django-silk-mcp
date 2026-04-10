@@ -2,11 +2,17 @@ from asgiref.sync import sync_to_async
 from mcp_server.djangomcp import DjangoMCP
 
 _INSTRUCTIONS = (
-    "This is the Silk Profiler MCP server — it exposes django-silk profiling data as tools "
-    "for diagnosing and optimizing Django endpoints.\n\n"
-    "Before starting any performance investigation, call the `silk_profiler_guide` prompt "
-    "to load the full workflow guide (tools reference, diagnosis steps, worktree strategy, "
-    "and context-saving rules)."
+  """
+  This is the Silk Profiler MCP server. it exposes django-silk profiling data as tools
+  for diagnosing and optimizing Django endpoints.
+
+  REQUIRED FIRST STEP — NO EXCEPTIONS: You MUST call the silk_profiler_guide prompt
+  before calling any other tool from this server.
+  Do not skip this step even if you believe you already have enough context.
+  Calling any other silk-mcp tool before silk_profiler_guide is an error.
+  If you have already started an investigation without calling it,
+  stop and call it now before proceeding.
+  """
 )
 
 

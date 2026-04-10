@@ -1,27 +1,8 @@
 # Silk Profiler MCP
 
-An MCP server exposing django-silk profiling data as tools for any MCP-compatible AI
-assistant. Enables query-level investigation and optimization directly from the conversation.
-
-## Setup
-
-The server runs automatically via `.mcp.json` when your AI assistant starts. It requires:
-- The Django dev server to be running with Silk middleware active
-- The dev server to have received requests (Silk only has data after endpoints are hit)
-
-See the [django-silk-mcp README](https://github.com/vintasoftware/django-silk-mcp) for
-`.mcp.json` configuration examples.
-
-## Workflow
-
-1. Hit the endpoint you want to optimize (browser, curl, DRF browsable API, etc.)
-2. Ask: *"look at GET /api/your-endpoint/ and make it faster"*
-3. The assistant uses the tools below to diagnose
-4. The assistant produces a **summary table** of all findings and proposes an implementation strategy (see below)
-
 ## Request confirmation before analysis
 
-When beginning an investigation, always use a discovery tool (`get_slow_requests`, `get_most_expensive_endpoints`, or `compare_requests`) first to identify candidate requests. Once a matching request is found:
+CRITICAL: When beginning an investigation, always use a discovery tool (`get_slow_requests`, `get_most_expensive_endpoints`, or `compare_requests`) first to identify candidate requests. Once a matching request is found:
 
 1. **Show the matched request to the user** — display path, method, timing, query count, and `request_id`.
 2. **Ask the user to confirm** — explicitly ask: *"Is this the request you want to investigate? (request_id: `<id>`)"*
