@@ -1,7 +1,30 @@
+from importlib.resources import files
+
 from mcp_server.djangomcp import DjangoMCP
+
+_SKILL_MD = files("django_silk_mcp").joinpath("SKILL.md").read_text(encoding="utf-8")
 
 
 def register(mcp: DjangoMCP) -> None:
+    @mcp.prompt(
+        name="silk_profiler_guide",
+        title="Silk Profiler: Full Workflow Guide",
+        description=(
+            "Load the complete Silk Profiler workflow guide: tools reference, diagnosis steps, "
+            "summary table format, worktree strategy, and context-saving rules. "
+            "Call this before starting any performance investigation."
+        ),
+    )
+    def silk_profiler_guide() -> list[dict]:
+        """Full workflow guide for the Silk Profiler MCP server."""
+        return [
+            {
+                "role": "user",
+                "content": {"type": "text", "text": _SKILL_MD},
+            }
+        ]
+
+
     @mcp.prompt(
         name="profile_endpoint",
         title="Profile an Endpoint",

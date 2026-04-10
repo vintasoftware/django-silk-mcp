@@ -1,8 +1,3 @@
----
-name: silk-profiler
-description: Silk Profiler MCP workflow for diagnosing and optimizing Django endpoints. Use when investigating slow requests, finding N+1 queries, explaining slow queries, or profiling Python code with @silk_profile.
----
-
 # Silk Profiler MCP
 
 An MCP server exposing django-silk profiling data as tools for any MCP-compatible AI
