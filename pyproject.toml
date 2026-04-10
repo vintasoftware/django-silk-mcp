@@ -1,6 +1,6 @@
 [project]
 name = "django-silk-mcp"
-version = "0.1.0"
+version = "0.1.1"
 description = "MCP server exposing django-silk profiling data as AI assistant tools"
 readme = "README.md"
 license = "MIT"
@@ -31,11 +31,29 @@ dev = [
     "model-bakery",
     "psycopg2-binary",
     "ruff",
+    "bump-my-version",
 ]
 
 [build-system]
 requires = ["uv_build>=0.11.2,<0.12.0"]
 build-backend = "uv_build"
+
+[tool.bumpversion]
+current_version = "0.1.1"
+commit = true
+tag = true
+tag_name = "{new_version}"
+message = "chore: bump version to {new_version}"
+
+[[tool.bumpversion.files]]
+filename = "pyproject.toml"
+search = 'version = "{current_version}"'
+replace = 'version = "{new_version}"'
+
+[[tool.bumpversion.files]]
+filename = "src/django_silk_mcp/__init__.py"
+search = '__version__ = "{current_version}"'
+replace = '__version__ = "{new_version}"'
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "tests.settings"
