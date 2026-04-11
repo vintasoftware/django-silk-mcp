@@ -3,6 +3,26 @@ import pytest
 from tests.tools.conftest import assert_tool_error
 
 
+def test_get_request_time_breakdown_with_invalid_request_id_should_raise_error(tool):
+    result = tool("get_request_time_breakdown", request_id="not-a-uuid")
+    assert_tool_error(result, "UUID")
+
+
+def test_get_duplicate_queries_with_invalid_request_id_should_raise_error(tool):
+    result = tool("get_duplicate_queries", request_id="not-a-uuid")
+    assert_tool_error(result, "UUID")
+
+
+def test_get_request_queries_with_invalid_request_id_should_raise_error(tool):
+    result = tool("get_request_queries", request_id="not-a-uuid")
+    assert_tool_error(result, "UUID")
+
+
+def test_get_query_sources_with_invalid_request_id_should_raise_error(tool):
+    result = tool("get_query_sources", request_id="not-a-uuid")
+    assert_tool_error(result, "UUID")
+
+
 @pytest.mark.django_db(databases=["default"])
 def test_get_request_time_breakdown_with_no_matching_request_should_raise_error(tool):
     result = tool("get_request_time_breakdown", request_path="/api/nonexistent/")

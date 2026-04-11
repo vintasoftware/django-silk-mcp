@@ -5,6 +5,11 @@ import pytest
 from tests.tools.conftest import assert_tool_error
 
 
+def test_get_overfetched_fields_with_invalid_request_id_should_raise_error(tool):
+    result = tool("get_overfetched_fields", request_id="not-a-uuid")
+    assert_tool_error(result, "UUID")
+
+
 @pytest.mark.django_db(databases=["default"])
 def test_get_overfetched_fields_with_no_matching_request_should_raise_error(tool):
     result = tool("get_overfetched_fields", request_path="/api/nonexistent/")
