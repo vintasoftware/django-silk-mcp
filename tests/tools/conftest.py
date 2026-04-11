@@ -23,7 +23,15 @@ def mcp_server():
 
 @pytest.fixture(scope="session")
 def tool(mcp_server):
-    """Return a callable that invokes a registered tool by name."""
+    """Return a callable that invokes a registered tool by name.
+
+    Calls tool.fn directly rather than going through server.call_tool() because
+    async_to_sync(call_tool) spawns a new thread that bypasses Django's test-transaction
+    isolation (the tool's DB queries run outside the per-test rollback boundary).
+
+    The convert_result() path (where the _mcp_error bug lived) is covered separately
+    by test_mcp_error_passes_through_convert_result in this module.
+    """
 
     def _tool(name, **kwargs):
         return async_to_sync(mcp_server._tool_manager._tools[name].fn)(**kwargs)
@@ -64,6 +72,34 @@ def silk_profile(db):
         return baker.make("silk.Profile", request=request, **kwargs)
 
     return _make
+
+
+def test_mcp_error_passes_through_convert_result(mcp_server):
+    """Regression: _mcp_error() must survive convert_result() for every tool.
+
+    FastMCP's convert_result() validates CallToolResult.structuredContent against
+    output_schema even when isError=True, replacing the user-friendly message with an
+    internal Pydantic ValidationError. The fix in server.py clears output_schema on all
+    tools; this test ensures that fix is not accidentally removed.
+    """
+    from mcp.types import TextContent
+
+    error_result = CallToolResult(
+        content=[TextContent(type="text", text="test error message")],
+        isError=True,
+    )
+    for tool_name, tool_obj in mcp_server._tool_manager._tools.items():
+        try:
+            converted = tool_obj.fn_metadata.convert_result(error_result)
+        except Exception as exc:
+            pytest.fail(
+                f"Tool '{tool_name}': convert_result raised {type(exc).__name__} for an "
+                f"isError=True result — _mcp_error() messages will be lost. "
+                f"Check the output_schema workaround in server.py. Error: {exc}"
+            )
+        assert converted is error_result, (
+            f"Tool '{tool_name}': convert_result must return the CallToolResult unchanged"
+        )
 
 
 MALFORMED_CPROFILE = """\
