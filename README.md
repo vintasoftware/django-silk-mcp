@@ -48,7 +48,7 @@ This serves the MCP endpoint at `/silk/mcp`. The MCP server runs as part of your
 **Claude Code:**
 
 ```bash
-claude mcp add silk-mcp --transport http http://localhost:<port>/silk/mcp
+claude mcp add silk-mcp --transport http http://localhost:8000/silk/mcp
 ```
 
 **Cursor:** Go to **Settings → Toos & MCPs → New MCP Server** and add a new server with the following configuration:
@@ -58,7 +58,7 @@ claude mcp add silk-mcp --transport http http://localhost:<port>/silk/mcp
 {
   "mcpServers": {
     "silk-mcp": {
-      "url": "http://localhost:<port>/silk/mcp"
+      "url": "http://localhost:8000/silk/mcp"
     }
   }
 }
