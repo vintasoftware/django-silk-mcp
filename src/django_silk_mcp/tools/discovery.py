@@ -4,7 +4,13 @@ from mcp_server.djangomcp import DjangoMCP
 from silk.models import Request as SilkRequest
 from silk.models import SQLQuery as SilkSQLQuery
 
-from django_silk_mcp.helpers import _db_time_subquery, _mcp_error, _to_mcp_result
+from django_silk_mcp.helpers import (
+    _check_limit,
+    _check_threshold_ms,
+    _db_time_subquery,
+    _mcp_error,
+    _to_mcp_result,
+)
 from django_silk_mcp.types import (
     CompareRequestsResult,
     EndpointStats,
@@ -22,6 +28,8 @@ def register(mcp: DjangoMCP) -> None:
         Rank all recorded endpoints by average DB time.
         Use this first to decide which endpoint to investigate.
         """
+        if err := _check_limit("limit", limit):
+            return err
         qs = (
             SilkRequest.objects.annotate(db_time=_db_time_subquery())
             .values("path", "method")
@@ -55,6 +63,10 @@ def register(mcp: DjangoMCP) -> None:
     @mcp.tool(title="Slowest SQL Queries", annotations=_ANNOTATIONS)
     def get_slow_queries(threshold_ms: float = 100.0, limit: int = 20) -> list[SlowQuery]:
         """Return the slowest individual SQL queries across all recorded requests."""
+        if err := _check_threshold_ms(threshold_ms):
+            return err
+        if err := _check_limit("limit", limit):
+            return err
         qs = (
             SilkSQLQuery.objects.filter(time_taken__gte=threshold_ms)
             .select_related("request")
@@ -78,6 +90,10 @@ def register(mcp: DjangoMCP) -> None:
     @mcp.tool(title="Slowest HTTP Requests", annotations=_ANNOTATIONS)
     def get_slow_requests(threshold_ms: float = 500.0, limit: int = 20) -> list[SlowRequest]:
         """Return HTTP requests with total time above threshold_ms, worst first."""
+        if err := _check_threshold_ms(threshold_ms):
+            return err
+        if err := _check_limit("limit", limit):
+            return err
         qs = (
             SilkRequest.objects.filter(time_taken__gte=threshold_ms)
             .annotate(db_time=_db_time_subquery())
@@ -111,6 +127,8 @@ def register(mcp: DjangoMCP) -> None:
         the slowest one per burst is kept. This filters out cache-warmed follow-up hits
         that fire milliseconds after the real request and would otherwise look like a speedup.
         """
+        if err := _check_limit("limit", limit):
+            return err
         # Fetch more than `limit` so deduplication still yields enough rows.
         candidates = (
             SilkRequest.objects.filter(path__contains=request_path)

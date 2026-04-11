@@ -22,6 +22,34 @@ def _mcp_error(message: str) -> CallToolResult:
     )
 
 
+_UUID_RE = re.compile(
+    r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.IGNORECASE
+)
+
+
+def _check_limit(name: str, value: int, max_val: int = 500) -> CallToolResult | None:
+    """Return an error result if value is outside [1, max_val], else None."""
+    if value < 1:
+        return _mcp_error(f"{name} must be at least 1 (got {value}).")
+    if value > max_val:
+        return _mcp_error(f"{name} must be at most {max_val} (got {value}).")
+    return None
+
+
+def _check_threshold_ms(value: float) -> CallToolResult | None:
+    """Return an error result if threshold_ms is negative, else None."""
+    if value < 0:
+        return _mcp_error(f"threshold_ms must be non-negative (got {value}).")
+    return None
+
+
+def _check_request_id(request_id: str) -> CallToolResult | None:
+    """Return an error result if request_id is non-empty but not a valid UUID, else None."""
+    if request_id and not _UUID_RE.match(request_id):
+        return _mcp_error(f"request_id must be a valid UUID (got {request_id!r}).")
+    return None
+
+
 def _to_mcp_result(data: object) -> object:
     """Round-trip through JSON to produce a value safe for MCP structuredContent.
 
