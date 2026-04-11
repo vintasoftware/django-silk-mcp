@@ -1,10 +1,116 @@
 from django_silk_mcp.helpers import (
+    _check_limit,
+    _check_request_id,
+    _check_threshold_ms,
     _filter_project_frames,
     _normalize_query,
     _parse_columns_by_table,
     _requote_sql_for_explain,
     _resolve_request,
 )
+
+# ---------------------------------------------------------------------------
+# _check_limit
+# ---------------------------------------------------------------------------
+
+
+def test_check_limit_with_zero_should_return_error():
+    result = _check_limit("limit", 0)
+    assert result is not None
+    assert result.isError is True
+    assert "limit" in result.content[0].text
+    assert "at least 1" in result.content[0].text
+
+
+def test_check_limit_with_negative_should_return_error():
+    result = _check_limit("limit", -5)
+    assert result is not None
+    assert result.isError is True
+
+
+def test_check_limit_with_above_max_should_return_error():
+    result = _check_limit("limit", 501)
+    assert result is not None
+    assert result.isError is True
+    assert "at most 500" in result.content[0].text
+
+
+def test_check_limit_with_custom_max_exceeded_should_return_error():
+    result = _check_limit("top_n", 101, max_val=100)
+    assert result is not None
+    assert result.isError is True
+    assert "top_n" in result.content[0].text
+
+
+def test_check_limit_with_valid_value_should_return_none():
+    assert _check_limit("limit", 10) is None
+
+
+def test_check_limit_with_max_value_should_return_none():
+    assert _check_limit("limit", 500) is None
+
+
+def test_check_limit_with_one_should_return_none():
+    assert _check_limit("limit", 1) is None
+
+
+# ---------------------------------------------------------------------------
+# _check_threshold_ms
+# ---------------------------------------------------------------------------
+
+
+def test_check_threshold_ms_with_negative_should_return_error():
+    result = _check_threshold_ms(-1.0)
+    assert result is not None
+    assert result.isError is True
+    assert "threshold_ms" in result.content[0].text
+    assert "non-negative" in result.content[0].text
+
+
+def test_check_threshold_ms_with_zero_should_return_none():
+    assert _check_threshold_ms(0.0) is None
+
+
+def test_check_threshold_ms_with_positive_should_return_none():
+    assert _check_threshold_ms(100.0) is None
+
+
+# ---------------------------------------------------------------------------
+# _check_request_id
+# ---------------------------------------------------------------------------
+
+
+def test_check_request_id_with_empty_string_should_return_none():
+    assert _check_request_id("") is None
+
+
+def test_check_request_id_with_valid_lowercase_uuid_should_return_none():
+    assert _check_request_id("550e8400-e29b-41d4-a716-446655440000") is None
+
+
+def test_check_request_id_with_valid_uppercase_uuid_should_return_none():
+    assert _check_request_id("550E8400-E29B-41D4-A716-446655440000") is None
+
+
+def test_check_request_id_with_invalid_string_should_return_error():
+    result = _check_request_id("not-a-uuid")
+    assert result is not None
+    assert result.isError is True
+    assert "request_id" in result.content[0].text
+    assert "UUID" in result.content[0].text
+
+
+def test_check_request_id_with_plain_integer_should_return_error():
+    result = _check_request_id("12345")
+    assert result is not None
+    assert result.isError is True
+
+
+def test_check_request_id_with_uuid_missing_dashes_should_return_error():
+    result = _check_request_id("550e8400e29b41d4a716446655440000")
+    assert result is not None
+    assert result.isError is True
+
 
 # ---------------------------------------------------------------------------
 # _filter_project_frames

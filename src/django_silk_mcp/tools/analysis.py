@@ -5,6 +5,7 @@ from mcp_server.djangomcp import DjangoMCP
 from silk.models import SQLQuery as SilkSQLQuery
 
 from django_silk_mcp.helpers import (
+    _check_request_id,
     _filter_project_frames,
     _mcp_error,
     _normalize_query,
@@ -34,6 +35,8 @@ def register(mcp: DjangoMCP) -> None:
         Pass request_id (from get_slow_requests/compare_requests) to pin analysis to a
         specific request instead of the most recent one matching request_path.
         """
+        if err := _check_request_id(request_id):
+            return err
         req = _resolve_request(request_path, request_id)
         if not req:
             return _mcp_error(
@@ -75,6 +78,8 @@ def register(mcp: DjangoMCP) -> None:
         Pass request_id (from get_slow_requests/compare_requests) to pin analysis to a
         specific request instead of the most recent one matching request_path.
         """
+        if err := _check_request_id(request_id):
+            return err
         req = _resolve_request(request_path, request_id)
         if not req:
             return _mcp_error(
@@ -120,6 +125,8 @@ def register(mcp: DjangoMCP) -> None:
         Pass request_id (from get_slow_requests/compare_requests) to pin analysis to a
         specific request instead of the most recent one matching request_path.
         """
+        if err := _check_request_id(request_id):
+            return err
         req = _resolve_request(request_path, request_id)
         if not req:
             return _mcp_error(
@@ -168,6 +175,8 @@ def register(mcp: DjangoMCP) -> None:
             table_filter: Optional table name substring to filter queries (e.g. "auth_user").
                           When provided, only queries whose SQL contains this string are shown.
         """
+        if err := _check_request_id(request_id):
+            return err
         req = _resolve_request(request_path, request_id)
         if not req:
             return _mcp_error(

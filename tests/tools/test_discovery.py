@@ -5,6 +5,46 @@ import pytest
 from tests.tools.conftest import assert_tool_error
 
 
+def test_get_most_expensive_endpoints_with_zero_limit_should_raise_error(tool):
+    result = tool("get_most_expensive_endpoints", limit=0)
+    assert_tool_error(result, "at least 1")
+
+
+def test_get_most_expensive_endpoints_with_negative_limit_should_raise_error(tool):
+    result = tool("get_most_expensive_endpoints", limit=-1)
+    assert_tool_error(result, "at least 1")
+
+
+def test_get_slow_queries_with_negative_threshold_ms_should_raise_error(tool):
+    result = tool("get_slow_queries", threshold_ms=-1.0)
+    assert_tool_error(result, "non-negative")
+
+
+def test_get_slow_queries_with_zero_limit_should_raise_error(tool):
+    result = tool("get_slow_queries", limit=0)
+    assert_tool_error(result, "at least 1")
+
+
+def test_get_slow_requests_with_negative_threshold_ms_should_raise_error(tool):
+    result = tool("get_slow_requests", threshold_ms=-50.0)
+    assert_tool_error(result, "non-negative")
+
+
+def test_get_slow_requests_with_zero_limit_should_raise_error(tool):
+    result = tool("get_slow_requests", limit=0)
+    assert_tool_error(result, "at least 1")
+
+
+def test_compare_requests_with_zero_limit_should_raise_error(tool):
+    result = tool("compare_requests", request_path="/api/test/", limit=0)
+    assert_tool_error(result, "at least 1")
+
+
+def test_compare_requests_with_negative_limit_should_raise_error(tool):
+    result = tool("compare_requests", request_path="/api/test/", limit=-3)
+    assert_tool_error(result, "at least 1")
+
+
 @pytest.mark.django_db(databases=["default"])
 def test_get_most_expensive_endpoints_with_no_data_should_raise_error(tool):
     result = tool("get_most_expensive_endpoints")

@@ -3,6 +3,16 @@ import pytest
 from tests.tools.conftest import assert_tool_error
 
 
+def test_explain_slow_queries_with_invalid_request_id_should_raise_error(tool):
+    result = tool("explain_slow_queries", request_id="not-a-uuid")
+    assert_tool_error(result, "UUID")
+
+
+def test_explain_slow_queries_with_negative_threshold_ms_should_raise_error(tool):
+    result = tool("explain_slow_queries", request_path="/api/test/", threshold_ms=-10.0)
+    assert_tool_error(result, "non-negative")
+
+
 @pytest.mark.django_db(databases=["default"])
 def test_explain_slow_queries_with_no_matching_request_should_raise_error(tool):
     result = tool("explain_slow_queries", request_path="/api/nonexistent/")

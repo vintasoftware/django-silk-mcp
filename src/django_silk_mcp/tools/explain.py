@@ -4,6 +4,8 @@ from mcp_server.djangomcp import DjangoMCP
 from silk.models import SQLQuery as SilkSQLQuery
 
 from django_silk_mcp.helpers import (
+    _check_request_id,
+    _check_threshold_ms,
     _mcp_error,
     _requote_sql_for_explain,
     _resolve_request,
@@ -27,6 +29,10 @@ def register(mcp: DjangoMCP) -> None:
         Pass request_id (from get_slow_requests/compare_requests) to pin analysis to a
         specific request instead of the most recent one matching request_path.
         """
+        if err := _check_request_id(request_id):
+            return err
+        if err := _check_threshold_ms(threshold_ms):
+            return err
         req = _resolve_request(request_path, request_id)
         if not req:
             return _mcp_error(

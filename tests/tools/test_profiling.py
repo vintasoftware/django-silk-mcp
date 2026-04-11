@@ -8,6 +8,26 @@ from tests.tools.conftest import (
 )
 
 
+def test_get_python_profiles_with_invalid_request_id_should_raise_error(tool):
+    result = tool("get_python_profiles", request_id="not-a-uuid")
+    assert_tool_error(result, "UUID")
+
+
+def test_get_cprofile_hotspots_with_invalid_request_id_should_raise_error(tool):
+    result = tool("get_cprofile_hotspots", request_id="not-a-uuid")
+    assert_tool_error(result, "UUID")
+
+
+def test_get_cprofile_hotspots_with_zero_top_n_should_raise_error(tool):
+    result = tool("get_cprofile_hotspots", request_path="/api/test/", top_n=0)
+    assert_tool_error(result, "at least 1")
+
+
+def test_get_cprofile_hotspots_with_negative_top_n_should_raise_error(tool):
+    result = tool("get_cprofile_hotspots", request_path="/api/test/", top_n=-5)
+    assert_tool_error(result, "at least 1")
+
+
 @pytest.mark.django_db(databases=["default"])
 def test_get_python_profiles_with_no_matching_request_should_raise_error(tool):
     result = tool("get_python_profiles", request_path="/api/nonexistent/")
