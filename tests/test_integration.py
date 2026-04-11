@@ -44,7 +44,7 @@ async def client_session(integration_server):
 
 
 @pytest.mark.anyio
-async def test_list_tools_registers_all_tools(client_session):
+async def test_list_tools_with_server_should_register_all_expected_tools(client_session):
     """All expected tools are present and no extras (e.g. a debug tool) have leaked in."""
     result = await client_session.list_tools()
     tool_names = {t.name for t in result.tools}
@@ -52,7 +52,9 @@ async def test_list_tools_registers_all_tools(client_session):
 
 
 @pytest.mark.anyio
-async def test_no_output_schema_on_any_tool(client_session):
+async def test_list_tools_with_output_schema_workaround_should_have_none_on_all_tools(
+    client_session,
+):
     """Regression: output_schema must be cleared so isError results pass convert_result.
 
     FastMCP sets output_schema from TypedDict return annotations. With it set,
@@ -70,7 +72,9 @@ async def test_no_output_schema_on_any_tool(client_session):
 
 @pytest.mark.anyio
 @pytest.mark.django_db
-async def test_is_error_survives_full_protocol_stack(client_session):
+async def test_call_tool_with_empty_db_should_return_is_error_through_full_protocol_stack(
+    client_session,
+):
     """Regression: _mcp_error() message must survive convert_result() in the full stack.
 
     Calls a tool on an empty DB so it returns _mcp_error(), then verifies that the
