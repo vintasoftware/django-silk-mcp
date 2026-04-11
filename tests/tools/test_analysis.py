@@ -1,10 +1,12 @@
 import pytest
 
+from tests.tools.conftest import assert_tool_error
+
 
 @pytest.mark.django_db(databases=["default"])
 def test_get_request_time_breakdown_with_no_matching_request_should_raise_error(tool):
-    with pytest.raises(ValueError, match="No recorded requests matching"):
-        tool("get_request_time_breakdown", request_path="/api/nonexistent/")
+    result = tool("get_request_time_breakdown", request_path="/api/nonexistent/")
+    assert_tool_error(result, "No recorded requests matching")
 
 
 @pytest.mark.django_db(databases=["default"])
@@ -52,8 +54,8 @@ def test_get_request_time_breakdown_with_request_id_should_use_pinned_request(
 
 @pytest.mark.django_db(databases=["default"])
 def test_get_duplicate_queries_with_no_matching_request_should_raise_error(tool):
-    with pytest.raises(ValueError, match="No recorded requests matching"):
-        tool("get_duplicate_queries", request_path="/api/nonexistent/")
+    result = tool("get_duplicate_queries", request_path="/api/nonexistent/")
+    assert_tool_error(result, "No recorded requests matching")
 
 
 @pytest.mark.django_db(databases=["default"])
@@ -63,8 +65,8 @@ def test_get_duplicate_queries_with_no_duplicates_should_raise_error(
     req = silk_request(path="/api/clean/")
     silk_query(req, query="SELECT * FROM foo WHERE id = 1")
     silk_query(req, query="SELECT * FROM bar WHERE id = 2")
-    with pytest.raises(ValueError, match="No duplicate queries detected"):
-        tool("get_duplicate_queries", request_path="/api/clean/")
+    result = tool("get_duplicate_queries", request_path="/api/clean/")
+    assert_tool_error(result, "No duplicate queries detected")
 
 
 @pytest.mark.django_db(databases=["default"])
@@ -93,8 +95,8 @@ def test_get_duplicate_queries_with_request_id_should_use_pinned_request(
 
 @pytest.mark.django_db(databases=["default"])
 def test_get_request_queries_with_no_matching_request_should_raise_error(tool):
-    with pytest.raises(ValueError, match="No recorded requests matching"):
-        tool("get_request_queries", request_path="/api/nonexistent/")
+    result = tool("get_request_queries", request_path="/api/nonexistent/")
+    assert_tool_error(result, "No recorded requests matching")
 
 
 @pytest.mark.django_db(databases=["default"])
@@ -148,8 +150,8 @@ def test_get_request_queries_with_request_id_should_use_pinned_request(
 
 @pytest.mark.django_db(databases=["default"])
 def test_get_query_sources_with_no_matching_request_should_raise_error(tool):
-    with pytest.raises(ValueError, match="No recorded requests matching"):
-        tool("get_query_sources", request_path="/api/nonexistent/")
+    result = tool("get_query_sources", request_path="/api/nonexistent/")
+    assert_tool_error(result, "No recorded requests matching")
 
 
 @pytest.mark.django_db(databases=["default"])

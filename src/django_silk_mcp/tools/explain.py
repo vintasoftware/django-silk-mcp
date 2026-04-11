@@ -3,7 +3,12 @@ from mcp.types import ToolAnnotations
 from mcp_server.djangomcp import DjangoMCP
 from silk.models import SQLQuery as SilkSQLQuery
 
-from django_silk_mcp.helpers import _requote_sql_for_explain, _resolve_request, _to_mcp_result
+from django_silk_mcp.helpers import (
+    _mcp_error,
+    _requote_sql_for_explain,
+    _resolve_request,
+    _to_mcp_result,
+)
 from django_silk_mcp.types import ExplainResult
 
 _ANNOTATIONS = ToolAnnotations(readOnlyHint=True, idempotentHint=False)
@@ -24,7 +29,7 @@ def register(mcp: DjangoMCP) -> None:
         """
         req = _resolve_request(request_path, request_id)
         if not req:
-            raise ValueError(
+            return _mcp_error(
                 f"No recorded requests matching '{request_path}'. Hit the endpoint first."
             )
 
@@ -32,7 +37,7 @@ def register(mcp: DjangoMCP) -> None:
             "-time_taken"
         )
         if not slow_qs:
-            raise ValueError(f"No queries slower than {threshold_ms}ms for '{request_path}'.")
+            return _mcp_error(f"No queries slower than {threshold_ms}ms for '{request_path}'.")
 
         results = []
         with connection.cursor() as cursor:

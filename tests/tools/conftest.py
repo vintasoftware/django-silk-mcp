@@ -2,9 +2,18 @@ from datetime import UTC, datetime
 
 import pytest
 from asgiref.sync import async_to_sync
+from mcp.types import CallToolResult
 from model_bakery import baker
 
 from django_silk_mcp.server import create_server
+
+
+def assert_tool_error(result: object, match: str) -> None:
+    """Assert that a tool returned an isError=True CallToolResult containing match."""
+    assert isinstance(result, CallToolResult), f"Expected CallToolResult, got {type(result)}"
+    assert result.isError is True, "Expected isError=True"
+    error_text = " ".join(c.text for c in result.content if hasattr(c, "text"))
+    assert match in error_text, f"Expected {match!r} in error text: {error_text!r}"
 
 
 @pytest.fixture(scope="session")

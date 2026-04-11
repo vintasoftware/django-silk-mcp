@@ -4,7 +4,7 @@ from mcp_server.djangomcp import DjangoMCP
 from silk.models import Request as SilkRequest
 from silk.models import SQLQuery as SilkSQLQuery
 
-from django_silk_mcp.helpers import _db_time_subquery, _to_mcp_result
+from django_silk_mcp.helpers import _db_time_subquery, _mcp_error, _to_mcp_result
 from django_silk_mcp.types import (
     CompareRequestsResult,
     EndpointStats,
@@ -34,7 +34,7 @@ def register(mcp: DjangoMCP) -> None:
             .order_by(F("avg_db_ms").desc(nulls_last=True))[:limit]
         )
         if not qs:
-            raise ValueError(
+            return _mcp_error(
                 "No requests recorded yet. Hit some endpoints through the dev server first."
             )
 
@@ -61,7 +61,7 @@ def register(mcp: DjangoMCP) -> None:
             .order_by("-time_taken")[:limit]
         )
         if not qs:
-            raise ValueError(f"No queries slower than {threshold_ms}ms found.")
+            return _mcp_error(f"No queries slower than {threshold_ms}ms found.")
 
         rows = [
             {
@@ -84,7 +84,7 @@ def register(mcp: DjangoMCP) -> None:
             .order_by("-time_taken")[:limit]
         )
         if not qs:
-            raise ValueError(f"No requests slower than {threshold_ms}ms found.")
+            return _mcp_error(f"No requests slower than {threshold_ms}ms found.")
 
         rows = [
             {
@@ -118,7 +118,7 @@ def register(mcp: DjangoMCP) -> None:
             .order_by("-start_time")[: limit * 6]
         )
         if not candidates:
-            raise ValueError(f"No recorded requests matching '{request_path}'.")
+            return _mcp_error(f"No recorded requests matching '{request_path}'.")
 
         # Deduplicate: walk newest-first and skip any request whose start_time falls
         # within 2 seconds of an already-kept request (keeping the slowest in the burst).

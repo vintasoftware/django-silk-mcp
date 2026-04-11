@@ -6,6 +6,7 @@ from silk.models import SQLQuery as SilkSQLQuery
 
 from django_silk_mcp.helpers import (
     _get_serializer_fields,
+    _mcp_error,
     _parse_columns_by_table,
     _resolve_request,
     _to_mcp_result,
@@ -37,7 +38,7 @@ def register(mcp: DjangoMCP) -> None:
         """
         req = _resolve_request(request_path, request_id)
         if not req:
-            raise ValueError(
+            return _mcp_error(
                 f"No recorded requests matching '{request_path}'. Hit the endpoint first."
             )
 

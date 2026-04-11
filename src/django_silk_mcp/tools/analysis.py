@@ -6,6 +6,7 @@ from silk.models import SQLQuery as SilkSQLQuery
 
 from django_silk_mcp.helpers import (
     _filter_project_frames,
+    _mcp_error,
     _normalize_query,
     _req_db_ms,
     _resolve_request,
@@ -35,7 +36,7 @@ def register(mcp: DjangoMCP) -> None:
         """
         req = _resolve_request(request_path, request_id)
         if not req:
-            raise ValueError(
+            return _mcp_error(
                 f"No recorded requests matching '{request_path}'. Hit the endpoint first."
             )
 
@@ -76,7 +77,7 @@ def register(mcp: DjangoMCP) -> None:
         """
         req = _resolve_request(request_path, request_id)
         if not req:
-            raise ValueError(
+            return _mcp_error(
                 f"No recorded requests matching '{request_path}'. Hit the endpoint first."
             )
 
@@ -89,7 +90,7 @@ def register(mcp: DjangoMCP) -> None:
 
         duplicates = {k: v for k, v in groups.items() if len(v) > 1}
         if not duplicates:
-            raise ValueError(
+            return _mcp_error(
                 f"No duplicate queries detected for '{request_path}'. No N+1 pattern found."
             )
 
@@ -121,7 +122,7 @@ def register(mcp: DjangoMCP) -> None:
         """
         req = _resolve_request(request_path, request_id)
         if not req:
-            raise ValueError(
+            return _mcp_error(
                 f"No recorded requests matching '{request_path}'. Hit the endpoint first."
             )
 
@@ -169,7 +170,7 @@ def register(mcp: DjangoMCP) -> None:
         """
         req = _resolve_request(request_path, request_id)
         if not req:
-            raise ValueError(
+            return _mcp_error(
                 f"No recorded requests matching '{request_path}'. Hit the endpoint first."
             )
 

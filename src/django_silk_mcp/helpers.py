@@ -4,8 +4,22 @@ from collections import defaultdict
 
 from django.db.models import FloatField, OuterRef, Subquery, Sum
 from django.urls import Resolver404, resolve
+from mcp.types import CallToolResult, TextContent
 from silk.models import Request as SilkRequest
 from silk.models import SQLQuery as SilkSQLQuery
+
+
+def _mcp_error(message: str) -> CallToolResult:
+    """Return a tool error result with isError=True.
+
+    Prefer returning this over raising exceptions from tool functions so that
+    the error reaches the LLM as an actionable in-band message (isError: true)
+    rather than being wrapped with a noisy "Error executing tool X:" prefix.
+    """
+    return CallToolResult(
+        content=[TextContent(type="text", text=message)],
+        isError=True,
+    )
 
 
 def _to_mcp_result(data: object) -> object:
