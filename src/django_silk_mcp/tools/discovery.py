@@ -5,13 +5,19 @@ from silk.models import Request as SilkRequest
 from silk.models import SQLQuery as SilkSQLQuery
 
 from django_silk_mcp.helpers import _db_time_subquery, _to_mcp_result
+from django_silk_mcp.types import (
+    CompareRequestsResult,
+    EndpointStats,
+    SlowQuery,
+    SlowRequest,
+)
 
 _ANNOTATIONS = ToolAnnotations(readOnlyHint=True, idempotentHint=False)
 
 
 def register(mcp: DjangoMCP) -> None:
     @mcp.tool(title="Slowest Endpoints by DB Time", annotations=_ANNOTATIONS)
-    def get_most_expensive_endpoints(limit: int = 10) -> object:
+    def get_most_expensive_endpoints(limit: int = 10) -> list[EndpointStats]:
         """
         Rank all recorded endpoints by average DB time.
         Use this first to decide which endpoint to investigate.
@@ -47,7 +53,7 @@ def register(mcp: DjangoMCP) -> None:
         return _to_mcp_result(rows)
 
     @mcp.tool(title="Slowest SQL Queries", annotations=_ANNOTATIONS)
-    def get_slow_queries(threshold_ms: float = 100.0, limit: int = 20) -> object:
+    def get_slow_queries(threshold_ms: float = 100.0, limit: int = 20) -> list[SlowQuery]:
         """Return the slowest individual SQL queries across all recorded requests."""
         qs = (
             SilkSQLQuery.objects.filter(time_taken__gte=threshold_ms)
@@ -70,7 +76,7 @@ def register(mcp: DjangoMCP) -> None:
         return _to_mcp_result(rows)
 
     @mcp.tool(title="Slowest HTTP Requests", annotations=_ANNOTATIONS)
-    def get_slow_requests(threshold_ms: float = 500.0, limit: int = 20) -> object:
+    def get_slow_requests(threshold_ms: float = 500.0, limit: int = 20) -> list[SlowRequest]:
         """Return HTTP requests with total time above threshold_ms, worst first."""
         qs = (
             SilkRequest.objects.filter(time_taken__gte=threshold_ms)
@@ -96,7 +102,7 @@ def register(mcp: DjangoMCP) -> None:
         return _to_mcp_result(rows)
 
     @mcp.tool(title="Compare Requests Before/After", annotations=_ANNOTATIONS)
-    def compare_requests(request_path: str, limit: int = 5) -> object:
+    def compare_requests(request_path: str, limit: int = 5) -> CompareRequestsResult:
         """
         Show the last N *distinct* requests to request_path with timing and query counts.
         Use this after applying an optimization to confirm it actually improved performance.

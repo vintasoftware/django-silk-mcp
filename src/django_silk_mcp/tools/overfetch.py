@@ -10,6 +10,7 @@ from django_silk_mcp.helpers import (
     _resolve_request,
     _to_mcp_result,
 )
+from django_silk_mcp.types import OverfetchResult
 
 try:
     from rest_framework.serializers import Serializer  # noqa: F401
@@ -23,7 +24,7 @@ _ANNOTATIONS = ToolAnnotations(readOnlyHint=True, idempotentHint=False)
 
 def register(mcp: DjangoMCP) -> None:
     @mcp.tool(title="Overfetched SQL Columns vs Serializer Fields", annotations=_ANNOTATIONS)
-    def get_overfetched_fields(request_path: str = "", request_id: str = "") -> object:
+    def get_overfetched_fields(request_path: str = "", request_id: str = "") -> OverfetchResult:
         """
         Compare columns fetched by SQL against fields exposed by the serializer.
         Identifies candidates for .only() to avoid loading unused columns.

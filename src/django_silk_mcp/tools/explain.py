@@ -4,6 +4,7 @@ from mcp_server.djangomcp import DjangoMCP
 from silk.models import SQLQuery as SilkSQLQuery
 
 from django_silk_mcp.helpers import _requote_sql_for_explain, _resolve_request, _to_mcp_result
+from django_silk_mcp.types import ExplainResult
 
 _ANNOTATIONS = ToolAnnotations(readOnlyHint=True, idempotentHint=False)
 
@@ -12,7 +13,7 @@ def register(mcp: DjangoMCP) -> None:
     @mcp.tool(title="EXPLAIN ANALYZE Slow Queries", annotations=_ANNOTATIONS)
     def explain_slow_queries(
         request_path: str = "", request_id: str = "", threshold_ms: float = 50.0
-    ) -> object:
+    ) -> list[ExplainResult]:
         """
         Run EXPLAIN (ANALYZE, BUFFERS) on queries slower than threshold_ms for request_path.
         Reveals missing indexes, sequential scans, and bad join strategies.

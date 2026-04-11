@@ -1,6 +1,8 @@
 from asgiref.sync import sync_to_async
 from mcp_server.djangomcp import DjangoMCP
 
+from django_silk_mcp import __version__
+
 _INSTRUCTIONS = (
     "This is the Silk Profiler MCP server — it exposes django-silk profiling data as tools "
     "for diagnosing and optimizing Django endpoints.\n\n"
@@ -15,6 +17,7 @@ _INSTRUCTIONS = (
 
 def create_server() -> DjangoMCP:
     mcp = DjangoMCP(name="silk-mcp", stateless=True, instructions=_INSTRUCTIONS)
+    mcp._mcp_server.version = __version__
 
     # Imports are deferred because tool/resource modules import silk.models,
     # which requires django.setup() to have run first.

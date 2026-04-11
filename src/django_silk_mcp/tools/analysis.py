@@ -11,13 +11,21 @@ from django_silk_mcp.helpers import (
     _resolve_request,
     _to_mcp_result,
 )
+from django_silk_mcp.types import (
+    DuplicateQueryGroup,
+    QuerySource,
+    RequestQueriesResult,
+    TimeBreakdownResult,
+)
 
 _ANNOTATIONS = ToolAnnotations(readOnlyHint=True, idempotentHint=False)
 
 
 def register(mcp: DjangoMCP) -> None:
     @mcp.tool(title="Request Time Breakdown (DB vs Python)", annotations=_ANNOTATIONS)
-    def get_request_time_breakdown(request_path: str = "", request_id: str = "") -> object:
+    def get_request_time_breakdown(
+        request_path: str = "", request_id: str = ""
+    ) -> TimeBreakdownResult:
         """
         Break down the latest request to request_path into DB time vs Python time.
         Determines whether query optimization will have high impact before diving deeper.
@@ -56,7 +64,9 @@ def register(mcp: DjangoMCP) -> None:
         )
 
     @mcp.tool(title="Duplicate Queries (N+1 Detection)", annotations=_ANNOTATIONS)
-    def get_duplicate_queries(request_path: str = "", request_id: str = "") -> object:
+    def get_duplicate_queries(
+        request_path: str = "", request_id: str = ""
+    ) -> list[DuplicateQueryGroup]:
         """
         Detect N+1 patterns for the latest request to request_path.
         Groups structurally identical queries (same template, different params).
@@ -100,7 +110,7 @@ def register(mcp: DjangoMCP) -> None:
     @mcp.tool(title="All SQL Queries for a Request", annotations=_ANNOTATIONS)
     def get_request_queries(
         request_path: str = "", request_id: str = "", summary_only: bool = False
-    ) -> object:
+    ) -> RequestQueriesResult:
         """
         Return all SQL queries fired during the latest request to request_path.
         Use summary_only=True to get just timing and a truncated SQL preview per query,
@@ -143,7 +153,7 @@ def register(mcp: DjangoMCP) -> None:
     @mcp.tool(title="Query Source Code Locations", annotations=_ANNOTATIONS)
     def get_query_sources(
         request_path: str = "", request_id: str = "", table_filter: str = ""
-    ) -> object:
+    ) -> list[QuerySource]:
         """
         Show which project code lines triggered each SQL query for the latest request.
         Strips Django/library internals — shows only your code's stack frames.

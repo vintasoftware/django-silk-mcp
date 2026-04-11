@@ -3,13 +3,14 @@ from mcp_server.djangomcp import DjangoMCP
 from silk.models import Profile as SilkProfile
 
 from django_silk_mcp.helpers import _resolve_request, _to_mcp_result
+from django_silk_mcp.types import CProfileHotspotsResult, PythonProfilesResult
 
 _ANNOTATIONS = ToolAnnotations(readOnlyHint=True, idempotentHint=False)
 
 
 def register(mcp: DjangoMCP) -> None:
     @mcp.tool(title="Python Profile Block Timings", annotations=_ANNOTATIONS)
-    def get_python_profiles(request_path: str = "", request_id: str = "") -> object:
+    def get_python_profiles(request_path: str = "", request_id: str = "") -> PythonProfilesResult:
         """
         Show @silk_profile decorated function timings for the latest request.
         Requires endpoints or functions to be decorated with @silk_profile.
@@ -71,7 +72,7 @@ def register(mcp: DjangoMCP) -> None:
         request_id: str = "",
         top_n: int = 20,
         project_only: bool = True,
-    ) -> object:
+    ) -> CProfileHotspotsResult:
         """
         Parse cProfile data stored on the latest request and rank Python functions by
         cumulative time (cumtime). Requires SILKY_PYTHON_PROFILER=True in settings.
