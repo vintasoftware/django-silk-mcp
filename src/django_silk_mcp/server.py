@@ -42,9 +42,19 @@ def create_server() -> DjangoMCP:
     # FastMCP calls sync tool functions directly inside the async event loop created by
     # DjangoMCP, triggering Django's SynchronousOnlyOperation guard. Wrapping them with
     # sync_to_async moves each call to a thread pool, fixing all tools in one place.
+    #
+    # Also clear output_schema/output_model from fn_metadata to work around a FastMCP bug
+    # (mcp SDK v1.x): convert_result() validates CallToolResult.structuredContent against
+    # output_schema even when isError=True, causing a ValidationError that replaces the
+    # user-friendly _mcp_error() message with an internal Pydantic stack trace.
+    # TypedDict annotations are kept in types.py as code documentation.
+    # Remove this workaround once the upstream SDK is upgraded to a version that skips
+    # structuredContent validation for isError=True results.
     for tool in mcp._tool_manager._tools.values():
         if not tool.is_async:
             tool.fn = sync_to_async(tool.fn)
             tool.is_async = True
+        tool.fn_metadata.output_schema = None
+        tool.fn_metadata.output_model = None
 
     return mcp
