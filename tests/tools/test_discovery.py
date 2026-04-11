@@ -2,11 +2,13 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from tests.tools.conftest import assert_tool_error
+
 
 @pytest.mark.django_db(databases=["default"])
 def test_get_most_expensive_endpoints_with_no_data_should_raise_error(tool):
-    with pytest.raises(ValueError, match="No requests recorded yet"):
-        tool("get_most_expensive_endpoints")
+    result = tool("get_most_expensive_endpoints")
+    assert_tool_error(result, "No requests recorded yet")
 
 
 @pytest.mark.django_db(databases=["default"])
@@ -64,8 +66,8 @@ def test_get_most_expensive_endpoints_with_limit_should_respect_it(tool, silk_re
 def test_get_slow_queries_with_no_slow_queries_should_raise_error(tool, silk_request, silk_query):
     req = silk_request()
     silk_query(req, time_taken=10.0)
-    with pytest.raises(ValueError, match="No queries slower than"):
-        tool("get_slow_queries", threshold_ms=1000.0)
+    result = tool("get_slow_queries", threshold_ms=1000.0)
+    assert_tool_error(result, "No queries slower than")
 
 
 @pytest.mark.django_db(databases=["default"])
@@ -106,15 +108,15 @@ def test_get_slow_queries_with_limit_should_respect_it(tool, silk_request, silk_
 def test_get_slow_queries_with_default_threshold_should_raise_error(tool, silk_request, silk_query):
     req = silk_request()
     silk_query(req, time_taken=50.0)
-    with pytest.raises(ValueError, match="No queries slower than"):
-        tool("get_slow_queries")
+    result = tool("get_slow_queries")
+    assert_tool_error(result, "No queries slower than")
 
 
 @pytest.mark.django_db(databases=["default"])
 def test_get_slow_requests_with_no_slow_requests_should_raise_error(tool, silk_request):
     silk_request(time_taken=100.0)
-    with pytest.raises(ValueError, match="No requests slower than"):
-        tool("get_slow_requests", threshold_ms=1000.0)
+    result = tool("get_slow_requests", threshold_ms=1000.0)
+    assert_tool_error(result, "No requests slower than")
 
 
 @pytest.mark.django_db(databases=["default"])
@@ -154,14 +156,14 @@ def test_get_slow_requests_with_limit_should_respect_it(tool, silk_request):
 @pytest.mark.django_db(databases=["default"])
 def test_get_slow_requests_with_default_threshold_should_raise_error(tool, silk_request):
     silk_request(time_taken=100.0)
-    with pytest.raises(ValueError, match="No requests slower than"):
-        tool("get_slow_requests")
+    result = tool("get_slow_requests")
+    assert_tool_error(result, "No requests slower than")
 
 
 @pytest.mark.django_db(databases=["default"])
 def test_compare_requests_with_no_matching_path_should_raise_error(tool):
-    with pytest.raises(ValueError, match="No recorded requests matching"):
-        tool("compare_requests", request_path="/api/nonexistent/")
+    result = tool("compare_requests", request_path="/api/nonexistent/")
+    assert_tool_error(result, "No recorded requests matching")
 
 
 @pytest.mark.django_db(databases=["default"])

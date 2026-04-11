@@ -2,11 +2,13 @@ from unittest.mock import patch
 
 import pytest
 
+from tests.tools.conftest import assert_tool_error
+
 
 @pytest.mark.django_db(databases=["default"])
 def test_get_overfetched_fields_with_no_matching_request_should_raise_error(tool):
-    with pytest.raises(ValueError, match="No recorded requests matching"):
-        tool("get_overfetched_fields", request_path="/api/nonexistent/")
+    result = tool("get_overfetched_fields", request_path="/api/nonexistent/")
+    assert_tool_error(result, "No recorded requests matching")
 
 
 @pytest.mark.django_db(databases=["default"])

@@ -2,7 +2,7 @@ from mcp.types import ToolAnnotations
 from mcp_server.djangomcp import DjangoMCP
 from silk.models import Profile as SilkProfile
 
-from django_silk_mcp.helpers import _resolve_request, _to_mcp_result
+from django_silk_mcp.helpers import _mcp_error, _resolve_request, _to_mcp_result
 from django_silk_mcp.types import CProfileHotspotsResult, PythonProfilesResult
 
 _ANNOTATIONS = ToolAnnotations(readOnlyHint=True, idempotentHint=False)
@@ -22,7 +22,7 @@ def register(mcp: DjangoMCP) -> None:
         """
         req = _resolve_request(request_path, request_id)
         if not req:
-            raise ValueError(
+            return _mcp_error(
                 f"No recorded requests matching '{request_path}'. Hit the endpoint first."
             )
 
@@ -32,7 +32,7 @@ def register(mcp: DjangoMCP) -> None:
             .order_by("-time_taken")
         )
         if not profiles:
-            raise ValueError(
+            return _mcp_error(
                 f"No @silk_profile blocks recorded for '{request_path}'. "
                 "Add @silk_profile to the functions you want to profile, then re-hit the endpoint."
             )
@@ -88,12 +88,12 @@ def register(mcp: DjangoMCP) -> None:
         """
         req = _resolve_request(request_path, request_id)
         if not req:
-            raise ValueError(
+            return _mcp_error(
                 f"No recorded requests matching '{request_path}'. Hit the endpoint first."
             )
 
         if not req.pyprofile:
-            raise ValueError(
+            return _mcp_error(
                 f"No cProfile data for '{request_path}'. "
                 "Set SILKY_PYTHON_PROFILER=True in settings and re-hit the endpoint."
             )
@@ -136,7 +136,7 @@ def register(mcp: DjangoMCP) -> None:
             filter_note = (
                 " (try project_only=False to include stdlib/packages)" if project_only else ""
             )
-            raise ValueError(
+            return _mcp_error(
                 f"No functions found in cProfile data for '{request_path}'{filter_note}."
             )
 

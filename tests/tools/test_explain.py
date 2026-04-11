@@ -1,10 +1,12 @@
 import pytest
 
+from tests.tools.conftest import assert_tool_error
+
 
 @pytest.mark.django_db(databases=["default"])
 def test_explain_slow_queries_with_no_matching_request_should_raise_error(tool):
-    with pytest.raises(ValueError, match="No recorded requests matching"):
-        tool("explain_slow_queries", request_path="/api/nonexistent/")
+    result = tool("explain_slow_queries", request_path="/api/nonexistent/")
+    assert_tool_error(result, "No recorded requests matching")
 
 
 @pytest.mark.django_db(databases=["default"])
@@ -13,8 +15,8 @@ def test_explain_slow_queries_with_no_slow_queries_should_raise_error(
 ):
     req = silk_request(path="/api/test/")
     silk_query(req, query="SELECT * FROM foo", time_taken=10.0)
-    with pytest.raises(ValueError, match="No queries slower than"):
-        tool("explain_slow_queries", request_path="/api/test/", threshold_ms=100.0)
+    result = tool("explain_slow_queries", request_path="/api/test/", threshold_ms=100.0)
+    assert_tool_error(result, "No queries slower than")
 
 
 @pytest.mark.django_db(databases=["default"])
@@ -23,8 +25,8 @@ def test_explain_slow_queries_with_default_threshold_and_fast_query_should_raise
 ):
     req = silk_request(path="/api/test/")
     silk_query(req, query="SELECT * FROM foo", time_taken=10.0)
-    with pytest.raises(ValueError, match="No queries slower than"):
-        tool("explain_slow_queries", request_path="/api/test/")
+    result = tool("explain_slow_queries", request_path="/api/test/")
+    assert_tool_error(result, "No queries slower than")
 
 
 @pytest.mark.django_db(databases=["default"])

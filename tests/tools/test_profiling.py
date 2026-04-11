@@ -1,19 +1,24 @@
 import pytest
 
-from tests.tools.conftest import MALFORMED_CPROFILE, SAMPLE_CPROFILE, STDLIB_ONLY_CPROFILE
+from tests.tools.conftest import (
+    MALFORMED_CPROFILE,
+    SAMPLE_CPROFILE,
+    STDLIB_ONLY_CPROFILE,
+    assert_tool_error,
+)
 
 
 @pytest.mark.django_db(databases=["default"])
 def test_get_python_profiles_with_no_matching_request_should_raise_error(tool):
-    with pytest.raises(ValueError, match="No recorded requests matching"):
-        tool("get_python_profiles", request_path="/api/nonexistent/")
+    result = tool("get_python_profiles", request_path="/api/nonexistent/")
+    assert_tool_error(result, "No recorded requests matching")
 
 
 @pytest.mark.django_db(databases=["default"])
 def test_get_python_profiles_with_no_profile_data_should_raise_error(tool, silk_request):
     silk_request(path="/api/test/")
-    with pytest.raises(ValueError, match="No @silk_profile blocks recorded"):
-        tool("get_python_profiles", request_path="/api/test/")
+    result = tool("get_python_profiles", request_path="/api/test/")
+    assert_tool_error(result, "No @silk_profile blocks recorded")
 
 
 @pytest.mark.django_db(databases=["default"])
@@ -74,15 +79,15 @@ def test_get_python_profiles_with_request_id_should_use_pinned_request(
 
 @pytest.mark.django_db(databases=["default"])
 def test_get_cprofile_hotspots_with_no_matching_request_should_raise_error(tool):
-    with pytest.raises(ValueError, match="No recorded requests matching"):
-        tool("get_cprofile_hotspots", request_path="/api/nonexistent/")
+    result = tool("get_cprofile_hotspots", request_path="/api/nonexistent/")
+    assert_tool_error(result, "No recorded requests matching")
 
 
 @pytest.mark.django_db(databases=["default"])
 def test_get_cprofile_hotspots_with_no_pyprofile_should_raise_error(tool, silk_request):
     silk_request(path="/api/test/", pyprofile="")
-    with pytest.raises(ValueError, match="No cProfile data"):
-        tool("get_cprofile_hotspots", request_path="/api/test/")
+    result = tool("get_cprofile_hotspots", request_path="/api/test/")
+    assert_tool_error(result, "No cProfile data")
 
 
 @pytest.mark.django_db(databases=["default"])
@@ -136,8 +141,8 @@ def test_get_cprofile_hotspots_with_project_only_true_and_no_project_frames_shou
     tool, silk_request
 ):
     silk_request(path="/api/test/", pyprofile=STDLIB_ONLY_CPROFILE)
-    with pytest.raises(ValueError, match="No functions found"):
-        tool("get_cprofile_hotspots", request_path="/api/test/", project_only=True)
+    result = tool("get_cprofile_hotspots", request_path="/api/test/", project_only=True)
+    assert_tool_error(result, "No functions found")
 
 
 @pytest.mark.django_db(databases=["default"])
@@ -158,5 +163,5 @@ def test_get_cprofile_hotspots_with_request_id_should_use_pinned_request(tool, s
 @pytest.mark.django_db(databases=["default"])
 def test_get_cprofile_hotspots_with_malformed_lines_should_raise_error(tool, silk_request):
     silk_request(path="/api/test/", pyprofile=MALFORMED_CPROFILE)
-    with pytest.raises(ValueError, match="No functions found"):
-        tool("get_cprofile_hotspots", request_path="/api/test/", project_only=False)
+    result = tool("get_cprofile_hotspots", request_path="/api/test/", project_only=False)
+    assert_tool_error(result, "No functions found")
