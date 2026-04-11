@@ -40,7 +40,7 @@ def test_get_overfetched_fields_with_select_queries_should_include_path_and_note
 
 
 @pytest.mark.django_db(databases=["default"])
-def test_get_overfetched_fields_without_drf_should_indicate_unavailable_serializer(
+def test_get_overfetched_fields_with_drf_unavailable_should_indicate_unavailable_serializer(
     tool, silk_request, silk_query
 ):
     req = silk_request(path="/api/test/")
