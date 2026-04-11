@@ -5,7 +5,11 @@ each tool. Clients and LLMs can use these schemas to validate and parse
 structured tool responses.
 """
 
-from typing import NotRequired, TypedDict
+from typing import NotRequired
+
+from typing_extensions import (
+    TypedDict,  # noqa: UP035 — Pydantic requires typing_extensions.TypedDict on Python < 3.12
+)
 
 # ---------------------------------------------------------------------------
 # discovery.py
