@@ -1,13 +1,39 @@
+from datetime import UTC, datetime
+from decimal import Decimal
+
+import pytest
+from model_bakery import baker
+
 from django_silk_mcp.helpers import (
     _check_limit,
     _check_request_id,
     _check_threshold_ms,
     _filter_project_frames,
+    _get_latest_request,
     _normalize_query,
     _parse_columns_by_table,
+    _req_db_ms,
     _requote_sql_for_explain,
     _resolve_request,
+    _to_mcp_result,
 )
+
+# ---------------------------------------------------------------------------
+# _to_mcp_result
+# ---------------------------------------------------------------------------
+
+
+def test_to_mcp_result_with_decimal_should_convert_to_string():
+    result = _to_mcp_result({"value": Decimal("3.14")})
+    assert result == {"value": "3.14"}
+
+
+def test_to_mcp_result_with_datetime_should_convert_to_string():
+    dt = datetime(2026, 1, 15, 12, 0, 0, tzinfo=UTC)
+    result = _to_mcp_result({"ts": dt})
+    assert isinstance(result["ts"], str)
+    assert "2026" in result["ts"]
+
 
 # ---------------------------------------------------------------------------
 # _check_limit
@@ -121,6 +147,33 @@ def test_filter_project_frames_with_empty_string_should_return_empty_list():
     assert _filter_project_frames("") == []
 
 
+def test_filter_project_frames_with_site_packages_only_path_should_strip_it():
+    # Path has site-packages but NOT /lib/python — only the site-packages check can catch it
+    traceback = (
+        '  File "/home/user/.local/site-packages/django/core/base.py", line 10, in get\n    pass\n'
+    )
+    assert _filter_project_frames(traceback) == []
+
+
+def test_filter_project_frames_with_file_line_at_end_of_traceback_should_not_raise():
+    # File line is the very last line — there is no following line to read
+    traceback = '  File "/app/myproject/views.py", line 42, in get'
+    result = _filter_project_frames(traceback)
+    assert any("views.py" in line for line in result)
+
+
+def test_filter_project_frames_with_project_frame_should_include_next_line_as_code_snippet():
+    # The → code line must be the line AFTER the File declaration, not the one before
+    traceback = (
+        "    before_line = 'should not appear'\n"
+        '  File "/app/myproject/views.py", line 42, in get\n'
+        "    correct_code_line()\n"
+    )
+    result = _filter_project_frames(traceback)
+    assert any("correct_code_line" in line for line in result)
+    assert not any("before_line" in line for line in result)
+
+
 def test_filter_project_frames_with_project_frame_should_keep_it():
     traceback = (
         '  File "/app/myproject/views.py", line 42, in get\n    queryset = self.get_queryset()\n'
@@ -169,6 +222,59 @@ def test_resolve_request_with_no_path_and_no_id_should_return_none():
     assert _resolve_request() is None
 
 
+@pytest.mark.django_db(databases=["default"])
+def test_resolve_request_with_only_path_should_use_path_lookup():
+    # Verifies the request_id default is empty string (falsy) so path lookup is used
+    req = baker.make(
+        "silk.Request", path="/api/items/", method="GET", start_time=datetime.now(tz=UTC)
+    )
+    result = _resolve_request(request_path="/api/items/")
+    assert result is not None
+    assert str(result.pk) == str(req.pk)
+
+
+@pytest.mark.django_db(databases=["default"])
+def test_get_latest_request_with_get_and_post_for_exact_path_should_return_get_request():
+    baker.make("silk.Request", path="/api/items/", method="POST", start_time=datetime.now(tz=UTC))
+    get_req = baker.make(
+        "silk.Request", path="/api/items/", method="GET", start_time=datetime.now(tz=UTC)
+    )
+    result = _get_latest_request("/api/items/")
+    assert result is not None
+    assert str(result.pk) == str(get_req.pk)
+
+
+@pytest.mark.django_db(databases=["default"])
+def test_get_latest_request_with_no_exact_path_match_should_return_contains_match():
+    req = baker.make(
+        "silk.Request", path="/api/items/123/", method="GET", start_time=datetime.now(tz=UTC)
+    )
+    result = _get_latest_request("/api/items/")
+    assert result is not None
+    assert str(result.pk) == str(req.pk)
+
+
+@pytest.mark.django_db(databases=["default"])
+def test_get_latest_request_with_get_and_post_for_contains_match_should_return_get_request():
+    baker.make(
+        "silk.Request", path="/api/items/123/", method="POST", start_time=datetime.now(tz=UTC)
+    )
+    get_req = baker.make(
+        "silk.Request", path="/api/items/456/", method="GET", start_time=datetime.now(tz=UTC)
+    )
+    result = _get_latest_request("/api/items/")
+    assert result is not None
+    assert str(result.pk) == str(get_req.pk)
+
+
+@pytest.mark.django_db(databases=["default"])
+def test_req_db_ms_with_no_queries_should_return_zero():
+    req = baker.make(
+        "silk.Request", path="/api/test/", method="GET", start_time=datetime.now(tz=UTC)
+    )
+    assert _req_db_ms(req) == 0.0
+
+
 # ---------------------------------------------------------------------------
 # _parse_columns_by_table
 # ---------------------------------------------------------------------------
@@ -206,6 +312,26 @@ def test_parse_columns_by_table_with_invalid_sql_should_return_empty_dict():
     assert _parse_columns_by_table("NOT A VALID SQL") == {}
 
 
+def test_parse_columns_by_table_with_newline_before_from_should_parse_correctly():
+    # FROM on its own line — exercises the \nFROM search path (not the ` FROM ` fallback)
+    sql = 'SELECT "myapp_user"."id", "myapp_user"."name"\nFROM "myapp_user"'
+    result = _parse_columns_by_table(sql)
+    assert result == {"myapp_user": ["id", "name"]}
+
+
+def test_parse_columns_by_table_with_subquery_should_use_outer_select_only():
+    # SQL with a nested SELECT — outer columns only, inner subquery columns must be excluded
+    sql = (
+        'SELECT "myapp_user"."id"\n'
+        'FROM "myapp_user"\n'
+        'WHERE "myapp_user"."org_id" IN '
+        '(SELECT "myapp_org"."id"\nFROM "myapp_org")'
+    )
+    result = _parse_columns_by_table(sql)
+    assert result == {"myapp_user": ["id"]}
+    assert "myapp_org" not in result
+
+
 # ---------------------------------------------------------------------------
 # _normalize_query
 # ---------------------------------------------------------------------------
@@ -232,6 +358,26 @@ def test_normalize_query_with_uuid_literal_should_replace_with_placeholder():
 def test_normalize_query_with_extra_whitespace_should_collapse_it():
     sql = "SELECT  *  FROM   foo"
     assert "  " not in _normalize_query(sql)
+
+
+def test_normalize_query_with_string_literal_should_produce_exact_placeholder_output():
+    sql = "SELECT * FROM foo WHERE name = 'bar'"
+    assert _normalize_query(sql) == "SELECT * FROM foo WHERE name = ?"
+
+
+def test_normalize_query_with_uuid_literal_should_produce_exact_placeholder_output():
+    assert (
+        _normalize_query("SELECT * FROM foo WHERE id = ed9a7e8d-1234-5678-abcd-000000000000")
+        == "SELECT * FROM foo WHERE id = ?"
+    )
+
+
+def test_normalize_query_with_integer_literal_should_produce_exact_placeholder_output():
+    assert _normalize_query("SELECT * FROM foo WHERE id = 42") == "SELECT * FROM foo WHERE id = ?"
+
+
+def test_normalize_query_with_extra_whitespace_should_collapse_to_single_space():
+    assert _normalize_query("SELECT  *  FROM   foo") == "SELECT * FROM foo"
 
 
 def test_normalize_query_with_same_structure_different_values_should_be_equal():
