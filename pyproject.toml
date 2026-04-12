@@ -66,4 +66,5 @@ pytest_add_cli_args = ["-x", "-q", "--no-cov"]
 DJANGO_SETTINGS_MODULE = "tests.settings"
 pythonpath = ["."]
 addopts = "--reuse-db --cov=django_silk_mcp --cov-report=term-missing --cov-report=html --cov-report=xml"
+norecursedirs = ["mutants"]
 
