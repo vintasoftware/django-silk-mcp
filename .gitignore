@@ -18,6 +18,7 @@ venv/
 .coverage
 htmlcov/
 coverage.xml
+mutants/
 
 # Ruff
 .ruff_cache/

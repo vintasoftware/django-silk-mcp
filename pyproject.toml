@@ -32,6 +32,7 @@ dev = [
     "psycopg2-binary",
     "ruff",
     "bump-my-version",
+    "mutmut>=3",
 ]
 
 [build-system]
@@ -55,6 +56,11 @@ replace = 'version = "{new_version}"'
 filename = "src/django_silk_mcp/__init__.py"
 search = '__version__ = "{current_version}"'
 replace = '__version__ = "{new_version}"'
+
+[tool.mutmut]
+paths_to_mutate = ["src/django_silk_mcp/"]
+tests_dir = ["tests/"]
+pytest_add_cli_args = ["-x", "-q", "--no-cov"]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "tests.settings"
