@@ -1,8 +1,11 @@
+import re
 import subprocess
 import time
 
 import psycopg2
 import pytest
+
+_TEST_NAME_PATTERN = re.compile(r"^test_.+_with_.+_should_.+$")
 
 
 def _postgres_ready(host, port, user, password, dbname, timeout=30):
@@ -37,3 +40,16 @@ def pytest_configure(config):  # noqa: ARG001
 
     if not _postgres_ready(host, port, user, password, dbname):
         pytest.exit("PostgreSQL did not become ready in time.", returncode=1)
+
+
+def pytest_collection_modifyitems(items):
+    violations = [
+        item.nodeid for item in items if not _TEST_NAME_PATTERN.match(item.name.split("[")[0])
+    ]
+    if violations:
+        joined = "\n  ".join(violations)
+        pytest.exit(
+            f"Test naming violation — all tests must follow "
+            f"test_<operation>_with_<condition>_should_<expected>:\n  {joined}",
+            returncode=1,
+        )
