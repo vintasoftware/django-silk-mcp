@@ -66,6 +66,27 @@ claude mcp add silk-mcp --transport http http://localhost:8000/silk/mcp
 
 > The same URL works with any MCP-compatible AI tool.
 
+## Security
+
+> **Warning:** The MCP endpoint uses `AllowAny` with no authentication by default, because MCP clients (Claude Code, Cursor, etc.) connect over plain HTTP and do not send credentials. This is intentional for local development but **must not be exposed in production**.
+>
+> Silk profiling data includes raw SQL query strings, which can contain business data at runtime (user IDs, emails, search terms, etc.). Anyone who can reach the Django host can read this data through the MCP endpoint.
+
+
+**Recommended:** Only mount in `DEBUG` mode:
+
+   ```python
+   # urls.py
+   from django.conf import settings
+
+   if settings.DEBUG:
+      urlpatterns = [
+        path("silk/", include("silk.urls", namespace="silk")),
+        path("silk/mcp", include("django_silk_mcp.urls")),
+      ]
+   ```
+
+
 ## Tools
 
 | Tool | Purpose |
