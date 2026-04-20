@@ -5,7 +5,7 @@ description = "MCP server exposing django-silk profiling data as AI assistant to
 readme = "README.md"
 license = "MIT"
 authors = [
-    { name = "Hernany Costa", email = "hernanytec777@gmail.com" }
+    { name = "Hernany Costa", email = "hernany.costa@vinta.com.br" }
 ]
 requires-python = ">=3.11"
 classifiers = [
