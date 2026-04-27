@@ -454,7 +454,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "django", specifier = ">=4.2" },
-    { name = "django-mcp-server" },
+    { name = "django-mcp-server", specifier = ">=0.5.7" },
     { name = "django-silk", specifier = ">=5.0" },
 ]
 
