@@ -1,6 +1,6 @@
 [project]
 name = "django-silk-mcp"
-version = "0.1.6"
+version = "0.1.7"
 description = "MCP server exposing django-silk profiling data as AI assistant tools"
 readme = "README.md"
 license = "MIT"
@@ -40,7 +40,7 @@ requires = ["uv_build>=0.11.2,<0.12.0"]
 build-backend = "uv_build"
 
 [tool.bumpversion]
-current_version = "0.1.6"
+current_version = "0.1.7"
 commit = true
 tag = true
 tag_name = "{new_version}"
