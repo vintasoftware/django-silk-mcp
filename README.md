@@ -16,6 +16,14 @@ pip install django-silk-mcp
 uv add django-silk-mcp
 ```
 
+Then register it with your MCP client:
+
+```bash
+npx add-mcp http://localhost:8000/silk/mcp --name silk-mcp
+```
+
+This command detects your installed MCP clients (Claude Code, Cursor, VS Code, etc.) and configures them automatically.
+
 ## Configuration
 
 ### 1. Add to INSTALLED_APPS
@@ -28,7 +36,7 @@ INSTALLED_APPS = [
 ]
 ```
 
-### 2. Configure your MCP client
+### 2. Add the MCP URL
 
 Expose the MCP server as a URL inside your Django app. Works on both WSGI and ASGI with no extra infrastructure.
 
@@ -43,28 +51,7 @@ urlpatterns = [
 ]
 ```
 
-This serves the MCP endpoint at `/silk/mcp`. The MCP server runs as part of your Django app — no separate process needed, **it shares the same port as your dev server**. Then configure your MCP client:
-
-**Claude Code:**
-
-```bash
-claude mcp add silk-mcp --transport http http://localhost:8000/silk/mcp
-```
-
-**Cursor:** Go to **Settings → Toos & MCPs → New MCP Server** and add a new server with the following configuration:
-
-
-```json
-{
-  "mcpServers": {
-    "silk-mcp": {
-      "url": "http://localhost:8000/silk/mcp"
-    }
-  }
-}
-```
-
-> The same URL works with any MCP-compatible AI tool.
+This serves the MCP endpoint at `/silk/mcp`. The MCP server runs as part of your Django app — no separate process needed, **it shares the same port as your dev server**.
 
 ## Security
 
